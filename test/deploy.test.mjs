@@ -30,3 +30,11 @@ test("the shared stylesheet and theme script are login's, byte for byte", () => 
         if (existsSync(sib)) assert.ok(ours.equals(readFileSync(sib)), `${f} differs from login.333.eco's; copy it and move the pin`);
     }
 });
+
+test("the imagined history is refused from the date too (sabotage: the history skipped → caught)", () => {
+    const src = readFileSync(new URL("../scripts/check-sample.mjs", import.meta.url), "utf8");
+    assert.match(src, /forest\.history\.sample\.json/);
+    const days = JSON.parse(readFileSync(new URL("../forest.history.sample.json", import.meta.url), "utf8"));
+    assert.ok(days.length > 1 && days.every((d) => d.sample === true), "every imagined day is marked a sample");
+    assert.equal(run("2027-01-07T00:00:00Z").status, 1);
+});

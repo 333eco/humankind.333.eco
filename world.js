@@ -8,7 +8,9 @@
 //  · the sky (sun, moon, Tonsay's stars, the B-Elves, stars, clouds) and the weather follow the calendar and the viewer's clock; they
 //    never read the data, and they sit on a dome of a fixed size, so a bigger forest changes nothing above it;
 //  · the rain is even over the whole screen (backdrop(), which is never given the file); the Christmas lights are the same seven on every tree;
-//  · the B-Bots walk a path outside the forest: they tend the ground, never a tree.
+//  · the B-Bots walk a path outside the forest: they tend the ground, never a tree;
+//  · the Tree of Humanity stands in the middle cell (founder 2026-11-30: "A symbolic tree, no family"): it stands for all the families
+//    together, is no one family, and is the same tree over any forest; it never grows with the numbers.
 import { moment } from "./scene.js";
 
 export { moment };
@@ -21,6 +23,8 @@ const COARSE_H = { "2-3": 2.5, "4+": 4.5 };
 export const CELL = 2 * 2.3 + 0.9;
 export const DOME = 400;
 export const LIGHT_R = 0.24;
+/** The Tree of Humanity: one size always (crown + the largest family crown fits inside one cell, so it touches no tree around it). */
+export const HUMANITY = { x: 0, z: 0, crown: 3.1, height: 13 };
 /** The seven stream colors, ruby to diamond (brand.333.eco gems): Tonsay's stars. */
 export const GEMS = ["#c8102e", "#e85d04", "#f0b429", "#00a36c", "#0f52ba", "#9966cc", "#f4f7ff"];
 
@@ -46,7 +50,7 @@ export function cells(n) {
 export function world(file, m) {
     const trees = file ? file.trees : [], day = file ? file.day : "";
     // Which cell each tree takes: the day's seeded order of the cells, then the file's (already shuffled) order. Never its size.
-    const grid = cells(trees.length), r = rng(`cells|${day}|${trees.length}`);
+    const grid = cells(trees.length + 1).slice(1), r = rng(`cells|${day}|${trees.length}`); // the middle cell is the Tree of Humanity's
     const order = grid.map((_, i) => i);
     for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     const rh = rng(`hue|${day}`);
@@ -57,7 +61,7 @@ export function world(file, m) {
         const lights = Array.from({ length: 7 }, (_, k) => { const a = (k / 7) * Math.PI * 2 + 0.4, f = 0.25 + (k % 3) * 0.22; return [Math.cos(a) * crown * (1 - f * 0.55), 1.1 + (height - 1.1) * f, Math.sin(a) * crown * (1 - f * 0.55)]; });
         return { x, z, crown, layers, coarse: !layers, height, hue: 105 + Math.round(rh() * 34), lights };
     });
-    const forestR = trees.length ? Math.max(...grid.map(([x, z]) => Math.hypot(x, z))) + CELL / 2 : 6;
+    const forestR = Math.max(HUMANITY.crown + 1.2, trees.length ? Math.max(...grid.map(([x, z]) => Math.hypot(x, z))) + CELL / 2 : 0);
     const clearing = forestR + 1.5;
 
     // The undergrowth: the small families together, in a ring just outside the trees (the same count rule as the flat drawing).
@@ -66,7 +70,8 @@ export function world(file, m) {
     const path = clearing + 4.6;
     const bots = Array.from({ length: 4 }, (_, i) => ({ ring: path, a0: (i / 4) * Math.PI * 2, speed: 0.018 + (i % 2) * 0.006 }));
 
-    return { clearing, path, trees: T, bushes, bots, sky: sky(m), christmas: m.christmas };
+    const humanity = { ...HUMANITY, lights: Array.from({ length: 7 }, (_, k) => { const a = (k / 7) * Math.PI * 2 + 0.4, f = 0.3 + (k % 3) * 0.2; return [Math.cos(a) * HUMANITY.crown * 0.92, 2.4 + (HUMANITY.height - 2.4) * f, Math.sin(a) * HUMANITY.crown * 0.92]; }) };
+    return { clearing, path, trees: T, humanity, bushes, bots, sky: sky(m), christmas: m.christmas };
 }
 
 /** Everything above the ground. Reads the moment alone. */

@@ -7,11 +7,16 @@ import { SAMPLE_UNTIL } from "../scene.js";
 
 const raw = process.env.FOH_NOW, now = raw ? (/^\d+$/.test(raw) ? Number(raw) : Date.parse(raw)) : Date.now();
 if (!Number.isFinite(now)) { console.error("check-sample: FOH_NOW is not a time"); process.exit(2); }
-const path = new URL("../forest.sample.json", import.meta.url);
-if (!existsSync(path)) { console.log("check-sample: no sample file: ok"); process.exit(0); }
-const file = JSON.parse(readFileSync(path, "utf8"));
-if (file.sample === true && now >= SAMPLE_UNTIL) {
-    console.error("check-sample: REFUSED. forest.sample.json is a sample and it is on or after 7 January 2027 (UTC): delete it and point page.js at login.333.eco/forest.json.");
-    process.exit(1);
+// The day's sample AND the imagined history (the timeline's days): every file marked a sample is refused from the date.
+let samples = 0;
+for (const name of ["forest.sample.json", "forest.history.sample.json"]) {
+    const path = new URL(`../${name}`, import.meta.url);
+    if (!existsSync(path)) continue;
+    const data = JSON.parse(readFileSync(path, "utf8"));
+    for (const file of Array.isArray(data) ? data : [data]) if (file && file.sample === true) samples++;
+    if (samples && now >= SAMPLE_UNTIL) {
+        console.error(`check-sample: REFUSED. ${name} holds a sample and it is on or after 7 January 2027 (UTC): delete the sample files and point page.js at login.333.eco.`);
+        process.exit(1);
+    }
 }
-console.log(`check-sample: ok (${file.sample ? "a sample, before 7 January 2027" : "not a sample"})`);
+console.log(`check-sample: ok (${samples ? `${samples} sample file(s), before 7 January 2027` : "no sample"})`);

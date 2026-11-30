@@ -11,7 +11,7 @@ const NOON = { key: "2026-11-29", hour: 12, jan7: false, christmas: false, drizz
 
 /** Each drawn tree: its trunk (x, width, base) and its crown's horizontal extent, in drawing order. */
 function trees(svg) {
-    return [...svg.matchAll(/<g class="tree">(.*?)<\/g>/g)].map(([, g]) => {
+    return [...svg.matchAll(/<g class="tree"[^>]*>(.*?)<\/g>/g)].map(([, g]) => {
         const [, x, y, w, h] = g.match(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.-]+)" height="([\d.-]+)"/).map(Number);
         const cx = x + w / 2;
         const half = Math.max(...[...g.matchAll(/<ellipse cx="([\d.-]+)" cy="[\d.-]+" rx="([\d.-]+)"/g)].map(([, ex, rx]) => Math.abs(Number(ex) - cx) + Number(rx)));

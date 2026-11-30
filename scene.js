@@ -89,18 +89,18 @@ export function scene(file, m, W, o = {}) {
         + `<linearGradient id="${id("ground")}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${night ? "#1d3a2c" : "#7cb46b"}"/><stop offset="1" stop-color="${night ? "#10241b" : "#4f8a4a"}"/></linearGradient>`
         + `<radialGradient id="${id("glow")}"><stop offset="0" stop-color="#fff6d8" stop-opacity=".9"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient>`
         + `<radialGradient id="${id("lamp")}"><stop offset="0" stop-color="#ffd27a" stop-opacity=".85"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>`);
-    out.push(`<rect width="${W}" height="${horizon + 40}" fill="url(#${id("sky")})"/>`); // the ground covers below; the sky never knows the forest's size
+    out.push(`<rect data-kind="sky" width="${W}" height="${horizon + 40}" fill="url(#${id("sky")})"/>`); // the ground covers below; the sky never knows the forest's size
 
     if (night) {
         // Stars: the date's own, never data.
         const n = Math.round(W / 9);
         const s = [];
         for (let i = 0; i < n; i++) s.push(`<circle class="tw${i % 3}" cx="${f1(r() * W)}" cy="${f1(r() * horizon * 0.92)}" r="${f1(0.6 + r() * 1.1)}" fill="#fff" opacity="${f1(0.45 + r() * 0.5)}"/>`);
-        out.push(`<g>${s.join("")}</g>`);
+        out.push(`<g data-kind="star">${s.join("")}</g>`);
     } else {
         // The sun, awakening: on its arc by the viewer's hour, rising in the morning.
         const t = (m.hour - 6) / 12, sx = W * (0.08 + 0.84 * t), sy = L.top + span * (0.95 - 0.78 * Math.sin(Math.PI * t)), sr = Math.min(34, W * 0.045, span * 0.14);
-        out.push(`<g><circle cx="${f1(sx)}" cy="${f1(sy)}" r="${f1(sr * 3.2)}" fill="url(#${id("glow")})"/><circle cx="${f1(sx)}" cy="${f1(sy)}" r="${f1(sr)}" fill="${dawn || dusk ? "#ffc46b" : "#ffe28a"}"/>`
+        out.push(`<g data-kind="sun"><circle cx="${f1(sx)}" cy="${f1(sy)}" r="${f1(sr * 3.2)}" fill="url(#${id("glow")})"/><circle cx="${f1(sx)}" cy="${f1(sy)}" r="${f1(sr)}" fill="${dawn || dusk ? "#ffc46b" : "#ffe28a"}"/>`
             + (dawn ? Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return `<line x1="${f1(sx + Math.cos(a) * sr * 1.35)}" y1="${f1(sy + Math.sin(a) * sr * 1.35)}" x2="${f1(sx + Math.cos(a) * sr * 1.85)}" y2="${f1(sy + Math.sin(a) * sr * 1.85)}" stroke="#ffc46b" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>`; }).join("") : "")
             + `</g>`);
     }
@@ -112,13 +112,16 @@ export function scene(file, m, W, o = {}) {
     for (let i = 0; i < clouds; i++) {
         const cx = r() * W, cy = L.top + span * (0.12 + r() * 0.45), k = 0.7 + r() * 0.7;
         const tone = night ? (grey ? "#3b4160" : "#4a5078") : grey ? (m.jan7 ? "#8a93a3" : "#c7ced8") : "#ffffff";
-        cs.push(`<g class="drift d${i % 3}" opacity="${night ? 0.75 : 0.92}">${cloud(cx, cy, 44 * k * Math.max(0.8, W / 900), tone)}</g>`);
+        cs.push(`<g class="drift d${i % 3}" data-kind="cloud" opacity="${night ? 0.75 : 0.92}">${cloud(cx, cy, 44 * k * Math.max(0.8, W / 900), tone)}</g>`);
     }
     out.push(`<g>${cs.join("")}</g>`);
     if (night) out.push(moon(W * (W < 600 ? 0.68 : 0.72), L.top + span * 0.44, Math.min(W < 600 ? 30 : 50, span * 0.2), m.christmas));
 
     // ── the ground ──
-    out.push(`<path d="M0 ${horizon + 14} Q ${W * 0.25} ${horizon - 6} ${W * 0.5} ${horizon + 6} T ${W} ${horizon + 2} V ${H} H 0 Z" fill="url(#${id("ground")})"/>`);
+    out.push(`<path d="M0 ${horizon + 14} Q ${W * 0.25} ${horizon - 6} ${W * 0.5} ${horizon + 6} T ${W} ${horizon + 2} V ${H} H 0 Z" data-kind="clearing" fill="url(#${id("ground")})"/>`);
+
+    // ── the Tree of Humanity (founder 2026-11-30): in the middle, behind the families' rows; no family, the same over any forest ──
+    out.push(humanityTree(W / 2, L.forestTop + Math.min(L.rowH, 90) * 0.55, Math.min(W * 0.3, 250), night, m.christmas));
 
     // ── the forest: each tree in its own room, rows staggered, order from the file (never size) ──
     const rt = rng(`trees|${file ? file.day : ""}`);
@@ -147,11 +150,11 @@ export function scene(file, m, W, o = {}) {
         const x = (i + 0.5) * (W / Math.max(1, shrubs)) + (ru() - 0.5) * 8, y = floor - 6 + ru() * 22, s = 7 + ru() * 7;
         ug.push(bush(x, y, s, night, ru()));
     }
-    out.push(`<g>${ug.join("")}</g>`);
+    out.push(`<g data-kind="undergrowth">${ug.join("")}</g>`);
 
     // ── the B-Bots™: they tend the ground (a broom by day, a lantern by night), never a tree ──
     const bots = W < 600 ? 3 : 5, bg = [];
-    for (let i = 0; i < bots; i++) bg.push(`<g class="walk w${i % 3}">${bot((i + 0.5) * (W / bots), L.bots, night)}</g>`);
+    for (let i = 0; i < bots; i++) bg.push(`<g class="walk w${i % 3}" data-kind="bot">${bot((i + 0.5) * (W / bots), L.bots, night)}</g>`);
     out.push(`<g>${bg.join("")}</g>`);
 
     // ── the rain: even over the whole scene, never heavier anywhere; it falls and is gone ──
@@ -169,6 +172,16 @@ export function scene(file, m, W, o = {}) {
         + `@keyframes foh-rain{to{transform:translateY(${H}px)}}`
         + `@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true" focusable="false">${css}${out.join("")}</svg>`;
+}
+
+/** The Tree of Humanity: a broad, many-crowned tree that stands for all the families together. Its size never reads the data. */
+function humanityTree(cx, base, w, night, lights) {
+    const h = w * 0.95, trunk = night ? "#4a3626" : "#7a5638", c1 = night ? "#2f5a3c" : "#4f8f4a", c2 = night ? "#3a6b47" : "#64a85a", c3 = night ? "#447a52" : "#7cbd6a";
+    const blobs = [[0, 0.62, 0.5, 0.3, c1], [-0.3, 0.55, 0.3, 0.22, c1], [0.32, 0.56, 0.3, 0.22, c1], [-0.16, 0.74, 0.3, 0.2, c2], [0.18, 0.76, 0.28, 0.2, c2], [0, 0.86, 0.26, 0.16, c3]];
+    let g = `<path d="M${f1(cx - w * 0.07)} ${f1(base)} C ${f1(cx - w * 0.05)} ${f1(base - h * 0.3)}, ${f1(cx - w * 0.03)} ${f1(base - h * 0.45)}, ${f1(cx)} ${f1(base - h * 0.55)} C ${f1(cx + w * 0.03)} ${f1(base - h * 0.45)}, ${f1(cx + w * 0.05)} ${f1(base - h * 0.3)}, ${f1(cx + w * 0.07)} ${f1(base)} Z" fill="${trunk}"/>`;
+    for (const [dx, dy, rx, ry, c] of blobs) g += `<ellipse cx="${f1(cx + dx * w)}" cy="${f1(base - dy * h)}" rx="${f1(rx * w)}" ry="${f1(ry * h)}" fill="${c}"/>`;
+    if (lights) g += [[-0.3, 0.55], [0.3, 0.56], [-0.12, 0.72], [0.16, 0.74], [0, 0.88], [-0.05, 0.6], [0.12, 0.62]].map(([dx, dy], k) => `<circle class="lt${k % 2 ? " b" : ""}" cx="${f1(cx + dx * w)}" cy="${f1(base - dy * h)}" r="2.4" fill="${["#ffd27a", "#ff8a8a", "#9fd3ff", "#ffe9a8"][k % 4]}"/>`).join("");
+    return `<g class="humanity" data-kind="humanity">${g}</g>`;
 }
 
 /** A cloud: overlapping circles on a flat base. */
@@ -200,7 +213,7 @@ function tree(cx, base, room, t, rt, night, lights, still, i) {
         while (pick.length < 7) pick.push([cx + (pick.length - 3) * w * 0.08, base - trunkH - th * 0.2]);
         pick.forEach(([x, y], k) => g.push(`<circle class="lt${k % 2 ? " b" : ""}" cx="${f1(x)}" cy="${f1(y)}" r="2.4" fill="${["#ffd27a", "#ff8a8a", "#9fd3ff", "#ffe9a8"][k % 4]}"${night ? ` style="filter:drop-shadow(0 0 3px #ffd27a)"` : ""}/>`));
     }
-    return `<g class="tree">${g.join("")}</g>`;
+    return `<g class="tree" data-kind="tree" data-size="${t.size}" data-gen="${t.gen}">${g.join("")}</g>`;
 }
 
 function bush(x, y, s, night, v) {
@@ -233,7 +246,7 @@ function moon(cx, cy, R, christmas) {
     const P = [[-0.95, -1.75], [-0.45, -1.85], [-0.72, -0.72], [-1.5, -0.3], [-1.38, 0.62], [-0.22, 0.38], [0.48, 0.5]].map(([a, b]) => [cx + a * R, cy + b * R]);
     const lines = [[0, 2], [1, 2], [2, 3], [3, 4], [4, 5], [2, 5], [5, 6]].map(([a, b]) => `<line x1="${f1(P[a][0])}" y1="${f1(P[a][1])}" x2="${f1(P[b][0])}" y2="${f1(P[b][1])}" stroke="#dfe4ff" stroke-width="1.3" opacity=".6"/>`).join("");
     const stars = P.map(([x, y], i) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(Math.max(3.2, R * 0.1))}" fill="${GEMS[i]}" style="filter:drop-shadow(0 0 3px ${GEMS[i]})"/>`).join("");
-    return `<g><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R * 2.1)}" fill="url(#foh-glow)" opacity=".35"/>${elves}${bowl}${lines}${stars}</g>`;
+    return `<g><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R * 2.1)}" fill="url(#foh-glow)" opacity=".35" data-kind="moon"/><g data-kind="elf">${elves}</g><g data-kind="moon">${bowl}</g><g data-kind="tonsay">${lines}${stars}</g></g>`;
 }
 
 /** Rain over the whole scene: a uniform grid, jittered, so no part of the forest gets more than another. */
@@ -243,7 +256,7 @@ function rain(W, H, heavy, r) {
         const jx = x + (r() - 0.5) * gap * 0.6, jy = y + (r() - 0.5) * gap * 0.6;
         for (const dy of [0, -H]) drops.push(`<line x1="${f1(jx)}" y1="${f1(jy + dy)}" x2="${f1(jx - 2)}" y2="${f1(jy + dy + len)}"/>`);
     }
-    return `<g class="rain${heavy ? "" : " slow"}" stroke="#dbe7f5" stroke-width="${heavy ? 1.6 : 1.1}" stroke-linecap="round" opacity="${heavy ? 0.7 : 0.55}">${drops.join("")}</g>`;
+    return `<g class="rain${heavy ? "" : " slow"}" pointer-events="none" stroke="#dbe7f5" stroke-width="${heavy ? 1.6 : 1.1}" stroke-linecap="round" opacity="${heavy ? 0.7 : 0.55}">${drops.join("")}</g>`;
 }
 
 /** The day's facts in one sentence, for screen readers (the scene is decorative). Never a share, a goal or a countdown (sig-ok: a negation, never rendered). */

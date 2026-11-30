@@ -47,8 +47,25 @@
 <p class="lede"><span data-l="en">Each tree is a family whose relatives have confirmed to one another how they are related.</span><span data-l="km" class="km">ដើមឈើនីមួយៗគឺជាគ្រួសារមួយ ដែលសាច់ញាតិបានបញ្ជាក់ទៅគ្នាទៅវិញទៅមកថា ពួកគេទាក់ទងគ្នាយ៉ាងដូចម្តេច។</span></p>
 </div></div>
 <div class="first-bot" id="first-bot"><div class="wrap">
-<p class="sample glass" id="sample" role="note" hidden><span data-l="en">Imagined families, to show the idea. The real forest grows from 7 January.</span><span data-l="km" class="km">គ្រួសារស្រមៃ ដើម្បីបង្ហាញគំនិត។ ព្រៃពិតនឹងដុះចាប់ពីថ្ងៃទី ៧ មករា។</span></p>
-<div class="first-ctl"><a class="pill" href="#about"><span data-l="en">About this forest</span><span data-l="km" class="km">អំពីព្រៃនេះ</span> <span aria-hidden="true">↓</span></a><button type="button" class="pill" id="full" hidden><span class="on-in"><span data-l="en">Full screen</span><span data-l="km" class="km">ពេញអេក្រង់</span></span><span class="on-out"><span data-l="en">Exit full screen</span><span data-l="km" class="km">ចេញពីពេញអេក្រង់</span></span></button></div>
+<div class="card" id="card" hidden>
+<p class="what" id="what" aria-live="polite" hidden><span id="what-text"></span><button type="button" class="x" id="what-x"><span class="sr" data-l="en">Close</span><span class="sr km" data-l="km">បិទ</span><span aria-hidden="true">×</span></button></p>
+<p class="sample" id="sample" role="note" hidden><span data-l="en">Imagined families, to show the idea. The real forest grows from 7 January.</span><span data-l="km" class="km">គ្រួសារស្រមៃ ដើម្បីបង្ហាញគំនិត។ ព្រៃពិតនឹងដុះចាប់ពីថ្ងៃទី ៧ មករា។</span></p>
+</div>
+<div class="tl" id="timeline" hidden>
+<button type="button" class="pill icon" id="play"><span class="when-play" aria-hidden="true">▶</span><span class="when-pause" aria-hidden="true">❚❚</span><span class="sr" data-l="en">Play the days</span><span class="sr km" data-l="km">លេងថ្ងៃ</span></button>
+<input type="range" id="day" min="0" max="0" step="1" value="0">
+<span class="tl-day" id="day-label"></span>
+</div>
+<div class="first-ctl">
+<span class="seg ctl-seg" role="group" id="daynight"><button type="button" data-sky="day"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl" data-l="en">Day</span><span class="lbl km" data-l="km">ថ្ងៃ</span></button><button type="button" data-sky="night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg><span class="lbl" data-l="en">Night</span><span class="lbl km" data-l="km">យប់</span></button></span>
+<button type="button" class="pill icon" data-weather="drizzle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 8a3.5 3.5 0 0 1 0 7z" fill="currentColor"/><path d="M9 18l-1 2.5M15 18l-1 2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl" data-l="en">Drizzle</span><span class="lbl km" data-l="km">ភ្លៀងរលឹម</span></button>
+<button type="button" class="pill icon" data-weather="downpour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 6a3.5 3.5 0 0 1 0 7z" fill="currentColor"/><path d="M7 16l-1.5 4M11 16l-1.5 4M15 16l-1.5 4M19 16l-1.5 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl" data-l="en">Downpour</span><span class="lbl km" data-l="km">ភ្លៀងធំ</span></button>
+<button type="button" class="pill icon" id="xmas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.6 5H13.4l4.1 5.2h-2.4L19.6 18H4.4l4.5-5.8H6.5L10.6 7H8.4z" fill="currentColor"/><rect x="10.8" y="18" width="2.4" height="3.5" rx=".6" fill="currentColor"/></svg><span class="lbl" data-l="en">Christmas</span><span class="lbl km" data-l="km">បុណ្យណូអែល</span></button>
+<span class="spacer"></span>
+<span class="zoom" id="zoom" hidden><button type="button" class="pill icon" id="zoom-out"><span aria-hidden="true">−</span><span class="sr" data-l="en">Zoom out</span><span class="sr km" data-l="km">បង្រួម</span></button><button type="button" class="pill icon" id="zoom-in"><span aria-hidden="true">+</span><span class="sr" data-l="en">Zoom in</span><span class="sr km" data-l="km">ពង្រីក</span></button></span>
+<a class="pill icon about-link" href="#about"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl" data-l="en">About this forest</span><span class="lbl km" data-l="km">អំពីព្រៃនេះ</span></a>
+<button type="button" class="pill icon" id="full" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="on-in"><span class="lbl" data-l="en">Full screen</span><span class="lbl km" data-l="km">ពេញអេក្រង់</span></span><span class="on-out"><span class="lbl" data-l="en">Exit full screen</span><span class="lbl km" data-l="km">ចេញពីពេញអេក្រង់</span></span></button>
+</div>
 </div></div>
 </section>
 <div class="wrap" id="about">

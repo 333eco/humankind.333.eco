@@ -28,9 +28,34 @@ header { gap: 12px; }
 .first-top .lede { margin: 0 auto; max-width: 46em; color: var(--ink); font-size: var(--fs-16); line-height: 1.45; }
 @media (min-width: 1024px) { :root { --fs-title: var(--fs-40); } .first-top .lede { font-size: var(--fs-20); } }
 .first-bot { position: absolute; inset: auto 0 0; padding: 0 0 14px; }
-.sample { margin: 0 auto 10px; text-align: center; padding: 12px 16px; border-radius: var(--r); border: 1px solid var(--edge); color: var(--ink); font-size: var(--fs-16);
-    background: color-mix(in oklab, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); max-width: 46em; }
-.first-ctl { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+/* The card (founder 2026-11-30): what was tapped, explained; and the sample line, which never leaves while it is set (login SPEC §11.5). */
+.card { margin: 0 auto 8px; padding: 10px 14px; border-radius: var(--r); border: 1px solid var(--edge); color: var(--ink); max-width: 46em;
+    background: color-mix(in oklab, var(--bg) 86%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.card p { margin: 0; font-size: var(--fs-16); }
+.card .sample { text-align: center; }
+.card .what { display: flex; gap: 10px; align-items: flex-start; }
+.card .what:not([hidden]) + .sample:not([hidden]) { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+#what-text { flex: 1; }
+.card .x { flex: none; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-pill);
+    border: 1px solid var(--line-strong); background: none; color: var(--ink); font: inherit; font-size: var(--fs-16); line-height: 1; cursor: pointer; }
+/* The timeline: one day at a time, each day its own file. */
+.tl { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+.tl input[type=range] { flex: 1; min-width: 0; height: 28px; font-size: var(--fs-16); accent-color: var(--accent); }
+.tl-day { font-size: var(--fs-14); white-space: nowrap; min-width: 5em; text-align: center; padding: 6px 10px; border-radius: var(--r-pill); color: var(--ink);
+    background: color-mix(in oklab, var(--bg) 82%, transparent); }
+#play .when-pause, #play.on .when-play { display: none; }
+#play.on .when-pause { display: inline; }
+.first-ctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.first-ctl .spacer { flex: 1; }
+.pill svg, .ctl-seg svg { width: 18px; height: 18px; flex: none; }
+.pill.icon { padding: 0 10px; }
+.pill[aria-pressed=true], .ctl-seg button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+.ctl-seg { height: 36px; background: color-mix(in oklab, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.ctl-seg button { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink); font: inherit; font-size: var(--fs-14); cursor: pointer; }
+.zoom { display: inline-flex; gap: 6px; }
+@media (hover: none) { .zoom { display: none !important; } }
+/* On a phone the controls are icons, their words for screen readers; from 600 px the words show. */
+@media (max-width: 599px) { .first-ctl .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--line-strong);
     background: color-mix(in oklab, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
     color: var(--ink); font: inherit; font-size: var(--fs-14); text-decoration: none; cursor: pointer; white-space: nowrap; }
@@ -41,10 +66,11 @@ header { gap: 12px; }
 /* The window-filling fallback (iPhone Safari, or a refused request): the scene alone, fixed over the page, scrolling only if its trees need more. */
 .forest-first.is-pseudo { position: fixed; inset: 0; z-index: 50; height: auto; min-height: 0 !important; overflow-y: auto; }
 html.no-scroll, html.no-scroll body { overflow: hidden; }
-.forest-first.is-full .first-top, .forest-first.is-full .first-ctl > a { display: none; }
+.forest-first.is-full .first-top, .forest-first.is-full .about-link { display: none; }
 
 /* ── below the first screen ── */
 .how { margin: 24px 0 0; max-width: 46em; color: var(--ink); }
 .colophon { color: var(--ink-dim); font-size: var(--fs-14); margin: 14px 0 0; max-width: 46em; }
 footer p { max-width: none; }
+footer { margin-bottom: 40px; padding-bottom: env(safe-area-inset-bottom); }
 .foot-row { flex-direction: row; flex-wrap: wrap; justify-content: space-between; gap: 10px; text-align: left; }

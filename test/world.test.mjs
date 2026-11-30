@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { world, sky, cells, backdrop, CROWN, CELL, LIGHT_R } from "../world.js";
+import { world, sky, cells, backdrop, CROWN, CELL, LIGHT_R, HUMANITY } from "../world.js";
 
 const SAMPLE = JSON.parse(readFileSync(new URL("../forest.sample.json", import.meta.url), "utf8"));
 const NOON = { key: "2026-11-29", hour: 12, jan7: false, christmas: false, drizzle: false };
@@ -93,4 +93,16 @@ test("night has the moon with Tonsay and, in the season, the B-Elves; day has th
     assert.equal(sky(NOON).elves, false, "the elves look down from the moon, at night");
     const east = sky({ ...NOON, hour: 7 }).sun.az, west = sky({ ...NOON, hour: 17 }).sun.az;
     assert.ok(east > west, "the sun crosses the sky with the viewer's hours");
+});
+
+test("the Tree of Humanity stands in the middle, the same over any forest and over none, and touches no family's tree (sabotage: sized by the families → caught)", () => {
+    const at = (f) => { const h = world(f, NOON).humanity; return [h.x, h.z, h.crown, h.height]; };
+    const ref = at(SAMPLE);
+    for (const f of [null, file([]), file([T("10-24", "2")]), file(Array.from({ length: 90 }, () => T("1000+", "5+")), { undergrowth: 990, families: 990, links: 99990 })]) assert.deepEqual(at(f), ref);
+    assert.deepEqual(ref.slice(0, 2), [0, 0]);
+    for (const f of [SAMPLE, file(Array.from({ length: 61 }, () => T("1000+", "5+")))]) {
+        const w = world(f, NOON);
+        for (const t of w.trees) assert.ok(Math.hypot(t.x, t.z) >= HUMANITY.crown + t.crown, "a family's tree touches the Tree of Humanity");
+        assert.equal(w.humanity.lights.length, 7, "the same seven lights");
+    }
 });
