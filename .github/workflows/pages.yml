@@ -24,8 +24,10 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/check-sample.mjs
-      - run: node --test test/scene.test.mjs test/deploy.test.mjs
-      - run: mkdir -p _site && cp index.html scene.js page.js lang.js theme.js hb.css forest.css analytics.js forest.sample.json favicon.svg apple-touch-icon.png icon-192.png icon-512.png site.webmanifest og.png CNAME _site/
+      - run: node --test test/scene.test.mjs test/world.test.mjs test/deploy.test.mjs
+      # the 3D bundle served is the build of its source (as earth.333.eco does)
+      - run: cd 3d && npm ci --no-audit --no-fund && npm run check
+      - run: mkdir -p _site && cp index.html scene.js world.js forest3d.js page.js lang.js theme.js hb.css forest.css analytics.js forest.sample.json favicon.svg apple-touch-icon.png icon-192.png icon-512.png site.webmanifest og.png CNAME _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

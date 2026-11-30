@@ -16,6 +16,10 @@ header { gap: 12px; }
 .forest-first { position: relative; height: 100vh; height: 100svh; min-height: 420px; overflow: hidden; background: #0b1030; }
 .scene { position: absolute; inset: 0; margin: 0; line-height: 0; }
 .scene svg { display: block; width: 100%; height: auto; }
+/* 3D: the canvas covers the first screen and fades in over the flat drawing once its first frame is drawn. */
+.scene canvas.forest3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .6s; }
+.scene.three canvas.forest3d { opacity: 1; }
+.scene.three .flat { visibility: hidden; }
 .first-top { position: absolute; inset: 0 0 auto; padding-bottom: 14px; background: color-mix(in oklab, var(--bg) 90%, transparent);
     -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .first-top { text-align: center; }

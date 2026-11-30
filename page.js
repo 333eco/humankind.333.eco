@@ -10,6 +10,8 @@ const box = document.getElementById("scene"), sample = document.getElementById("
 const first = document.getElementById("first"), top = document.getElementById("first-top"), bot = document.getElementById("first-bot");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 let file = null, drawnFor = "";
+// The flat drawing has its own layer, so redrawing it never touches the 3D canvas beside it.
+const flat = document.createElement("div"); flat.className = "flat"; box.appendChild(flat);
 
 /** The scene fills the first screen: its height, and the two bands the words keep (the top band, and the note at the bottom). */
 function draw(force) {
@@ -18,13 +20,41 @@ function draw(force) {
     const H = Math.round(first.clientHeight || innerHeight);
     const t = top.offsetParent ? Math.ceil(top.offsetHeight) + 10 : 0, b = Math.ceil(bot.offsetHeight) + 6;
     const key = `${W}|${H}|${t}|${b}|${m.key}|${Math.floor(m.hour * 4)}|${still.matches}|${file ? file.day : ""}`;
-    if (!force && key === drawnFor) { first.style.minHeight = box.dataset.h ? `${box.dataset.h}px` : ""; return; }
+    if (!force && key === drawnFor) { first.style.minHeight = !is3d() && box.dataset.h ? `${box.dataset.h}px` : ""; return; }
     drawnFor = key;
-    box.innerHTML = scene(file, m, W, { still: still.matches, H, top: t, bottom: b });
-    // If the trees need more room than the screen, the scene is taller: the first screen grows with it (no tree is ever hidden).
-    const h = Number(box.querySelector("svg")?.getAttribute("height")) || H;
+    flat.innerHTML = scene(file, m, W, { still: still.matches, H, top: t, bottom: b });
+    // If the trees need more room than the screen, the flat scene is taller: the first screen grows with it (no tree is ever hidden).
+    // The 3D camera fits the whole forest between the bands instead, so in 3D the first screen is the screen.
+    const h = Number(flat.querySelector("svg")?.getAttribute("height")) || H;
     box.dataset.h = h > H ? String(h) : "";
-    first.style.minHeight = h > H ? `${h}px` : "";
+    first.style.minHeight = !is3d() && h > H ? `${h}px` : "";
+    sync3d(m, t, b);
+}
+
+// ── 3D (founder 2026-11-30): three.js draws world.js's model after the flat drawing has painted; without WebGL, under reduced motion,
+// or if anything fails, the flat drawing stays. The 3D view is rebuilt when the quarter-hour, the day or the file changes, and the
+// new one replaces the old only after its first frame. ──
+let three = null, threeMod = null, wanted = "";
+const is3d = () => box.classList.contains("three");
+function can3d() {
+    if (still.matches) return false;
+    try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; }
+}
+async function sync3d(m, t, b) {
+    if (!can3d()) { if (three) { three.api.dispose(); three = null; } box.classList.remove("three"); wanted = ""; return; }
+    const k = `${m.key}|${Math.floor(m.hour * 4)}|${file ? `${file.day}|${file.trees.length}` : "none"}`;
+    if (three && three.key === k) { three.api.resize(t, b); return; }
+    if (wanted === k) return; // already being built
+    wanted = k;
+    try {
+        threeMod ||= import("./forest3d.js");
+        const mod = await threeMod;
+        if (wanted !== k) return;
+        const old = three;
+        const api = mod.mount(box, file, m, { top: t, bottom: b }, () => { box.classList.add("three"); first.style.minHeight = ""; old?.api.dispose(); });
+        if (!api) { wanted = ""; return; }
+        three = { key: k, api };
+    } catch { wanted = ""; /* the flat drawing stays */ }
 }
 function words() {
     const lang = document.documentElement.getAttribute("data-lang") === "km" ? "km" : "en";

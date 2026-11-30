@@ -1,0 +1,11 @@
+{
+  "name": "humankind-333-eco-3d",
+  "private": true,
+  "description": "The 3D forest on humankind.333.eco: builds ../forest3d.js from main.js (three.js) and ../world.js (the pure model, tested in ../test/world.test.mjs). The page loads it after the flat drawing has painted; without WebGL or under reduced motion the flat drawing stays.",
+  "scripts": {
+    "build": "esbuild main.js --bundle --minify --format=esm --target=es2020 --legal-comments=none --outfile=../forest3d.js",
+    "check": "esbuild main.js --bundle --minify --format=esm --target=es2020 --legal-comments=none --log-level=warning --outfile=.check-forest3d.js && cmp .check-forest3d.js ../forest3d.js && rm .check-forest3d.js && echo 'forest3d.js is the build of this source'"
+  },
+  "dependencies": { "three": "0.170.0" },
+  "devDependencies": { "esbuild": "0.24.0" }
+}

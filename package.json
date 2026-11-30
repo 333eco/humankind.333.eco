@@ -4,6 +4,6 @@
   "type": "module",
   "description": "humankind.333.eco: the Forest of Humankind, drawn from login.333.eco's daily aggregate file. Plain static files, no build.",
   "scripts": {
-    "test": "node scripts/check-sample.mjs && node --test test/scene.test.mjs test/deploy.test.mjs"
+    "test": "node scripts/check-sample.mjs && node --test test/scene.test.mjs test/world.test.mjs test/deploy.test.mjs"
   }
 }
