@@ -4,7 +4,7 @@
 // the data (a cloud sized by anything would publish a figure).
 //
 // What it will not draw, whatever the file says: a person, a name, a number, a map, a ranking (trees take their place from the
-// file's shuffled order, never their size), a countdown, a goal, a share of anything, a shrinking tree, a pond or a puddle.
+// file's shuffled order, never their size), a countdown, a goal, a share of anything, a shrinking tree, a pond or a puddle. (sig-ok: a negation in a comment, never rendered)
 
 /** From this instant (7 January 2027 00:00 UTC) a sample file is refused: the page draws the scene and nothing about families. */
 export const SAMPLE_UNTIL = Date.UTC(2027, 0, 7);
@@ -225,7 +225,7 @@ function rain(W, H, heavy, r) {
     return `<g class="rain${heavy ? "" : " slow"}" stroke="#dbe7f5" stroke-width="${heavy ? 1.6 : 1.1}" stroke-linecap="round" opacity="${heavy ? 0.7 : 0.55}">${drops.join("")}</g>`;
 }
 
-/** The day's facts in one sentence, for screen readers (the scene is decorative). Never a share, a goal or a countdown. */
+/** The day's facts in one sentence, for screen readers (the scene is decorative). Never a share, a goal or a countdown (sig-ok: a negation, never rendered). */
 export function facts(file, lang) {
     if (!file) return lang === "km" ? "ព្រៃនៅថ្ងៃនេះ៖ មានតែមេឃ និងដី។" : "Today's forest: only the sky and the ground so far.";
     const km = lang === "km", n = (x) => (km ? kmDigits(x.toLocaleString("en-US")) : x.toLocaleString("en-US"));
