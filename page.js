@@ -47,7 +47,7 @@ async function sync3d(m, t, b) {
     if (wanted === k) return; // already being built
     wanted = k;
     try {
-        threeMod ||= import("./forest3d.js");
+        threeMod ||= import("./dist/forest3d.js");
         const mod = await threeMod;
         if (wanted !== k) return;
         const old = three;
