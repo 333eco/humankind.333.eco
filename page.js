@@ -13,12 +13,17 @@ let file = null, drawnFor = "";
 // The flat drawing has its own layer, so redrawing it never touches the 3D canvas beside it.
 const flat = document.createElement("div"); flat.className = "flat"; box.appendChild(flat);
 
+/** The two bands the words keep, in px: the top band (absent in full screen) and the bottom note with its controls. */
+const bands = () => ({ t: top.offsetParent ? Math.ceil(top.offsetHeight) + 10 : 0, b: Math.ceil(bot.offsetHeight) + 6 });
+/** Fit the 3D view to the box as it is now (its size can change without the flat drawing's key changing). */
+const refit = () => { if (three) { const { t, b } = bands(); three.api.resize(t, b); } };
+
 /** The scene fills the first screen: its height, and the two bands the words keep (the top band, and the note at the bottom). */
 function draw(force) {
     const W = Math.max(320, Math.round(box.clientWidth || innerWidth)), m = moment(new Date());
     first.style.minHeight = "";
     const H = Math.round(first.clientHeight || innerHeight);
-    const t = top.offsetParent ? Math.ceil(top.offsetHeight) + 10 : 0, b = Math.ceil(bot.offsetHeight) + 6;
+    const { t, b } = bands();
     const key = `${W}|${H}|${t}|${b}|${m.key}|${Math.floor(m.hour * 4)}|${still.matches}|${file ? file.day : ""}`;
     if (!force && key === drawnFor) { first.style.minHeight = !is3d() && box.dataset.h ? `${box.dataset.h}px` : ""; return; }
     drawnFor = key;
@@ -51,7 +56,7 @@ async function sync3d(m, t, b) {
         const mod = await threeMod;
         if (wanted !== k) return;
         const old = three;
-        const api = mod.mount(box, file, m, { top: t, bottom: b }, () => { box.classList.add("three"); first.style.minHeight = ""; old?.api.dispose(); });
+        const api = mod.mount(box, file, m, { top: t, bottom: b }, () => { box.classList.add("three"); first.style.minHeight = ""; old?.api.dispose(); requestAnimationFrame(refit); });
         if (!api) { wanted = ""; return; }
         three = { key: k, api };
     } catch { wanted = ""; /* the flat drawing stays */ }
@@ -75,8 +80,10 @@ async function load() {
 let t = 0;
 addEventListener("resize", () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => draw(false)); });
 // The two bands can change height after the first measure (the fonts settle, the note arrives, the language changes): measure again then,
-// or the sky and the forest are fitted to bands that no longer exist (found in real Safari at iOS 17, 2026-11-30: Tonsay under the title).
-if ("ResizeObserver" in window) { const ro = new ResizeObserver(() => { cancelAnimationFrame(t); t = requestAnimationFrame(() => draw(false)); }); ro.observe(top); ro.observe(bot); }
+// or the sky and the forest are fitted to bands that no longer exist. And the scene box itself: on a short phone the flat drawing makes
+// the first screen taller, the 3D view takes over and the screen shrinks back, so a 3D frame fitted to the taller box was squeezed
+// (found in real Safari at iOS 17 on an iPhone SE, 2026-11-30: Tonsay's stars under the title).
+if ("ResizeObserver" in window) { const ro = new ResizeObserver(() => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { draw(false); refit(); }); }); ro.observe(top); ro.observe(bot); ro.observe(box); }
 still.addEventListener("change", () => draw(true));
 document.addEventListener("langchange", words);
 setInterval(() => draw(false), 5 * 60 * 1000); // the sun and the moon move with the viewer's clock
