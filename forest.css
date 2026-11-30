@@ -34,6 +34,9 @@ header { gap: 12px; }
 .forest-first.is-full #full .on-out { display: inline; }
 /* Full screen (where the browser allows it): the scene alone with the sample note; the top band and the About link step aside. */
 .forest-first.is-full { height: 100vh; }
+/* The window-filling fallback (iPhone Safari, or a refused request): the scene alone, fixed over the page, scrolling only if its trees need more. */
+.forest-first.is-pseudo { position: fixed; inset: 0; z-index: 50; height: auto; min-height: 0 !important; overflow-y: auto; }
+html.no-scroll, html.no-scroll body { overflow: hidden; }
 .forest-first.is-full .first-top, .forest-first.is-full .first-ctl > a { display: none; }
 
 /* ── below the first screen ── */

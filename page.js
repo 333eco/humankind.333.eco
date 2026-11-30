@@ -50,18 +50,23 @@ setInterval(() => draw(false), 5 * 60 * 1000); // the sun and the moon move with
 draw(true); // the scene first, then the families when the file arrives
 load();
 
-// Full screen, where the browser allows an element to go full screen (not iPhone Safari, where the first screen already is the scene).
+// Full screen. Where the browser lets an element go full screen (desktop, Android, iPad), it does; where it claims to but cannot
+// (iPhone Safari), or refuses, the scene fills the window itself within 0.4 s, with the same button to come back. Escape leaves both.
 const full = document.getElementById("full"), fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
-    full.hidden = false;
-    full.addEventListener("click", () => {
-        if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-        else (first.requestFullscreen || first.webkitRequestFullscreen).call(first);
-    });
-    const change = () => { first.classList.toggle("is-full", fsEl() === first); draw(true); };
-    document.addEventListener("fullscreenchange", change);
-    document.addEventListener("webkitfullscreenchange", change);
-}
+let pseudo = false;
+function sync() { first.classList.toggle("is-full", pseudo || fsEl() === first); draw(true); }
+function setPseudo(on) { pseudo = on; first.classList.toggle("is-pseudo", on); document.documentElement.classList.toggle("no-scroll", on); sync(); }
+full.hidden = false;
+full.addEventListener("click", () => {
+    if (pseudo) return setPseudo(false);
+    if (fsEl()) return void (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    const req = first.requestFullscreen || first.webkitRequestFullscreen;
+    try { const p = req && req.call(first); if (p && p.catch) p.catch(() => {}); } catch { /* the fallback below */ }
+    setTimeout(() => { if (!fsEl()) setPseudo(true); }, 400);
+});
+document.addEventListener("fullscreenchange", sync);
+document.addEventListener("webkitfullscreenchange", sync);
+addEventListener("keydown", (e) => { if (e.key === "Escape" && pseudo) setPseudo(false); });
 
 // Share (/build Default 8): the native sheet, or copy the link. No count, no tracking.
 document.getElementById("share").addEventListener("click", async (e) => {
