@@ -74,6 +74,9 @@ async function load() {
 
 let t = 0;
 addEventListener("resize", () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => draw(false)); });
+// The two bands can change height after the first measure (the fonts settle, the note arrives, the language changes): measure again then,
+// or the sky and the forest are fitted to bands that no longer exist (found in real Safari at iOS 17, 2026-11-30: Tonsay under the title).
+if ("ResizeObserver" in window) { const ro = new ResizeObserver(() => { cancelAnimationFrame(t); t = requestAnimationFrame(() => draw(false)); }); ro.observe(top); ro.observe(bot); }
 still.addEventListener("change", () => draw(true));
 document.addEventListener("langchange", words);
 setInterval(() => draw(false), 5 * 60 * 1000); // the sun and the moon move with the viewer's clock
