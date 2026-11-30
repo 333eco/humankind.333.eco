@@ -16,6 +16,8 @@ the ground) and the deploy refuses to ship one (`scripts/check-sample.mjs`, the 
 deploys only through that workflow). At launch: delete `forest.sample.json`, point `DATA_URL` in `page.js` at
 `https://login.333.eco/forest.json`, drop the named-crawler `noindex` lines in `index.html`.
 
+**The first screen is the scene** (`.forest-hero`, 100svh; ⚠️ never the class `.hero`, which hb.css owns). The words keep two frosted bands (the title and one line on top, the sample note at the bottom over the undergrowth, never over a tree); `page.js` measures both and the scene fits between them, growing taller than the screen rather than drop or hide a tree. A **Full screen** button shows where the browser allows an element to go full screen (not iPhone Safari).
+
 **What the picture will not do**, each held by a test in `test/scene.test.mjs`: re-order trees by size · let two trees overlap or
 leave the frame · let the sky, the weather or the rain depend on the data · rain harder anywhere · light one tree more than another ·
 keep an earlier day's file. The weather follows the calendar (a downpour on 7 January, lights from 1 December to 7 January, a drizzle

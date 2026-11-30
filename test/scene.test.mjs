@@ -15,7 +15,8 @@ function trees(svg) {
         const [, x, y, w, h] = g.match(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.-]+)" height="([\d.-]+)"/).map(Number);
         const cx = x + w / 2;
         const half = Math.max(...[...g.matchAll(/<ellipse cx="([\d.-]+)" cy="[\d.-]+" rx="([\d.-]+)"/g)].map(([, ex, rx]) => Math.abs(Number(ex) - cx) + Number(rx)));
-        return { cx, base: y + h, half, lights: [...g.matchAll(/class="lt/g)].length, lightR: [...g.matchAll(/class="lt[^"]*" cx="[\d.-]+" cy="[\d.-]+" r="([\d.]+)"/g)].map((m) => m[1]) };
+        const crown = Math.min(...[...g.matchAll(/<ellipse cx="[\d.-]+" cy="([\d.-]+)" rx="[\d.-]+" ry="([\d.-]+)"/g)].map(([, cy, ry]) => Number(cy) - Number(ry)));
+        return { cx, base: y + h, crown, half, lights: [...g.matchAll(/class="lt/g)].length, lightR: [...g.matchAll(/class="lt[^"]*" cx="[\d.-]+" cy="[\d.-]+" r="([\d.]+)"/g)].map((m) => m[1]) };
     });
 }
 
@@ -127,4 +128,46 @@ test("the page keeps no earlier day's file: no storage of the file anywhere (sab
     const code = (s) => s.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
     assert.doesNotMatch(code(page), /localStorage|sessionStorage|indexedDB|caches\.|document\.cookie/);
     assert.deepEqual([...code(lang).matchAll(/localStorage\.(?:get|set)Item\("([^"]+)"/g)].map((m) => m[1]).sort(), ["lang", "lang"]);
+});
+
+// ── full screen (the page): the scene fills the screen, the words keep their bands, and no tree is ever dropped to fit ──
+const SCREENS = [[375, 553, 190, 90], [390, 740, 200, 100], [430, 860, 230, 110], [768, 1000, 220, 100], [1280, 800, 210, 100], [1920, 1000, 220, 110], [320, 420, 200, 100]];
+const svgH = (svg) => Number(svg.match(/viewBox="0 0 [\d.]+ ([\d.]+)"/)[1]);
+
+test("full screen: every tree is drawn, none overlaps or leaves the frame, every crown clears the words at the top and every trunk the note at the bottom (sabotage: the top band or the bottom note ignored → caught)", () => {
+    for (const [W, H, top, bottom] of SCREENS) for (const f of [SAMPLE, file([T("1000+", "5+"), T("1000+", "5+"), T("1000+", "5+"), T("100-999", "5+"), T("100-999", "5+"), T("100-999", "5+")])]) {
+        const svg = scene(f, NOON, W, { H, top, bottom }), Hs = svgH(svg), drawn = trees(svg), rows = new Map();
+        assert.equal(drawn.length, f.trees.length, `${W}x${H}: one tree per family`);
+        assert.ok(Hs >= H, `${W}x${H}: the scene fills the screen`);
+        for (const t of drawn) {
+            assert.ok(t.crown >= top, `${W}x${H}: a crown under the words (${t.crown} < ${top})`);
+            assert.ok(t.base <= Hs - bottom, `${W}x${H}: a trunk under the bottom note`);
+            (rows.get(t.base) ?? rows.set(t.base, []).get(t.base)).push(t);
+        }
+        for (const row of rows.values()) {
+            row.sort((a, b) => a.cx - b.cx);
+            for (let i = 0; i < row.length; i++) {
+                assert.ok(row[i].cx - row[i].half >= 0 && row[i].cx + row[i].half <= W, `${W}x${H}: a tree leaves the frame`);
+                if (i) assert.ok(row[i - 1].cx + row[i - 1].half <= row[i].cx - row[i].half + 0.2, `${W}x${H}: two trees overlap`);
+            }
+        }
+    }
+});
+
+test("full screen: a screen too small for the forest makes the scene taller, never the forest smaller than one tree per family", () => {
+    const big = file(Array.from({ length: 60 }, (_, i) => T(["10-24", "25-99", "100-999"][i % 3], ["2", "3", "4"][i % 3])));
+    const svg = scene(big, NOON, 320, { H: 420, top: 200, bottom: 100 });
+    assert.ok(svgH(svg) > 420);
+    assert.equal(trees(svg).length, 60);
+});
+
+test("full screen: the sun, the moon and Tonsay's stars stay clear of the words, and the sky still never knows the data", () => {
+    for (const [W, H, top, bottom] of SCREENS) {
+        const day = scene(SAMPLE, NOON, W, { H, top, bottom }), night = scene(SAMPLE, { ...NOON, hour: 22, christmas: true }, W, { H, top, bottom });
+        const sun = day.match(/<circle cx="[\d.-]+" cy="([\d.-]+)" r="([\d.-]+)" fill="#ffe28a"/);
+        assert.ok(Number(sun[1]) - Number(sun[2]) >= top, `${W}x${H}: the sun under the words`);
+        for (const [, cy] of night.matchAll(/<circle cx="[\d.-]+" cy="([\d.-]+)" r="[\d.-]+" fill="#[0-9a-f]{6}" style="filter:drop-shadow/g)) assert.ok(Number(cy) >= top, `${W}x${H}: a star under the words`);
+        const sky = (svg) => svg.slice(0, svg.indexOf('<path d="M0 ')).replace(/viewBox="[^"]*" width="\d+" height="\d+"|translateY\(\d+px\)/g, "");
+        assert.equal(sky(scene(SAMPLE, NOON, W, { H, top, bottom })), sky(scene(null, NOON, W, { H, top, bottom })), `${W}x${H}: sky`);
+    }
 });

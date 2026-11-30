@@ -7,20 +7,30 @@ import { scene, usable, moment, facts } from "./scene.js";
 const DATA_URL = "/forest.sample.json";
 
 const box = document.getElementById("scene"), sample = document.getElementById("sample"), said = document.getElementById("facts");
+const hero = document.getElementById("hero"), top = document.getElementById("hero-top"), bot = document.getElementById("hero-bot");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 let file = null, drawnFor = "";
 
+/** The scene fills the first screen: its height, and the two bands the words keep (the top band, and the note at the bottom). */
 function draw(force) {
     const W = Math.max(320, Math.round(box.clientWidth || innerWidth)), m = moment(new Date());
-    const key = `${W}|${m.key}|${Math.floor(m.hour * 4)}|${still.matches}|${file ? file.day : ""}`;
-    if (!force && key === drawnFor) return;
+    hero.style.minHeight = "";
+    const H = Math.round(hero.clientHeight || innerHeight);
+    const t = top.offsetParent ? Math.ceil(top.offsetHeight) + 10 : 0, b = Math.ceil(bot.offsetHeight) + 6;
+    const key = `${W}|${H}|${t}|${b}|${m.key}|${Math.floor(m.hour * 4)}|${still.matches}|${file ? file.day : ""}`;
+    if (!force && key === drawnFor) { hero.style.minHeight = box.dataset.h ? `${box.dataset.h}px` : ""; return; }
     drawnFor = key;
-    box.innerHTML = scene(file, m, W, { still: still.matches });
+    box.innerHTML = scene(file, m, W, { still: still.matches, H, top: t, bottom: b });
+    // If the trees need more room than the screen, the scene is taller: the first screen grows with it (no tree is ever hidden).
+    const h = Number(box.querySelector("svg")?.getAttribute("height")) || H;
+    box.dataset.h = h > H ? String(h) : "";
+    hero.style.minHeight = h > H ? `${h}px` : "";
 }
 function words() {
     const lang = document.documentElement.getAttribute("data-lang") === "km" ? "km" : "en";
     said.textContent = facts(file, lang);
     sample.hidden = !(file && file.sample);
+    draw(false); // the bands change height with the language and the note
 }
 
 async function load() {
@@ -39,6 +49,19 @@ document.addEventListener("langchange", words);
 setInterval(() => draw(false), 5 * 60 * 1000); // the sun and the moon move with the viewer's clock
 draw(true); // the scene first, then the families when the file arrives
 load();
+
+// Full screen, where the browser allows an element to go full screen (not iPhone Safari, where the first screen already is the scene).
+const full = document.getElementById("full"), fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
+    full.hidden = false;
+    full.addEventListener("click", () => {
+        if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        else (hero.requestFullscreen || hero.webkitRequestFullscreen).call(hero);
+    });
+    const change = () => { hero.classList.toggle("is-full", fsEl() === hero); draw(true); };
+    document.addEventListener("fullscreenchange", change);
+    document.addEventListener("webkitfullscreenchange", change);
+}
 
 // Share (/build Default 8): the native sheet, or copy the link. No count, no tracking.
 document.getElementById("share").addEventListener("click", async (e) => {

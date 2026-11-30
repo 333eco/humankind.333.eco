@@ -1,5 +1,5 @@
 /* humankind.333.eco — the page around the scene. Tokens and components come from hb.css (login.333.eco's, byte-identical, pinned by
-   test/shared.test.mjs); only what this page adds is here. Sizes from the type scale only (/build Default 20). */
+   test/deploy.test.mjs); only what this page adds is here. Sizes from the type scale only (/build Default 20). */
 html[data-lang=en] [data-l=km], html[data-lang=km] [data-l=en] { display: none !important; }
 .km { font-family: var(--font-khmer); line-height: 1.7; }
 body { display: block; }
@@ -10,15 +10,34 @@ header { gap: 12px; }
 .share svg { width: 16px; height: 16px; }
 @media (max-width: 420px) { .share .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .share { padding: 0 10px; } }
 .draft { color: var(--ink-dim); font-size: var(--fs-14); margin: 0 0 4px; }
-.intro { padding: 12px 0 18px; }
-.intro h1 { font-size: var(--fs-title); line-height: 1.2; margin: 0 0 12px; letter-spacing: -.01em; }
-.intro p { margin: 0 0 10px; max-width: 46em; color: var(--ink-dim); }
-.intro .lede { color: var(--ink); font-size: var(--fs-20); line-height: 1.45; }
-.sample { margin-top: 14px !important; padding: 12px 16px; border-radius: var(--r); background: var(--wash); border: 1px solid var(--edge);
-    color: var(--ink) !important; font-size: var(--fs-16); }
-.scene { margin: 0; width: 100%; line-height: 0; background: #0b1030; min-height: 240px; }
+
+/* ⚠️ `.forest-hero`, never `.hero`: hb.css (shared, byte-identical) owns `.hero` (centered, padded).
+   ── the first screen: the scene fills it (100svh, so a phone's toolbars never resize it); the words keep two frosted bands ── */
+.forest-hero { position: relative; height: 100vh; height: 100svh; min-height: 420px; overflow: hidden; background: #0b1030; }
+.scene { position: absolute; inset: 0; margin: 0; line-height: 0; }
 .scene svg { display: block; width: 100%; height: auto; }
-.colophon { color: var(--ink-dim); font-size: var(--fs-14); margin: 18px 0 0; max-width: 46em; }
+.hero-top { position: absolute; inset: 0 0 auto; padding-bottom: 14px; background: color-mix(in oklab, var(--bg) 80%, transparent);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.hero-top { text-align: center; }
+.hero-top header { text-align: left; }
+.hero-top h1 { font-size: var(--fs-title); line-height: 1.2; margin: 2px 0 6px; letter-spacing: -.01em; }
+.hero-top .lede { margin: 0 auto; max-width: 46em; color: var(--ink); font-size: var(--fs-16); line-height: 1.45; }
+@media (min-width: 1024px) { :root { --fs-title: var(--fs-40); } .hero-top .lede { font-size: var(--fs-20); } }
+.hero-bot { position: absolute; inset: auto 0 0; padding: 0 0 14px; }
+.sample { margin: 0 auto 10px; text-align: center; padding: 12px 16px; border-radius: var(--r); border: 1px solid var(--edge); color: var(--ink); font-size: var(--fs-16);
+    background: color-mix(in oklab, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); max-width: 46em; }
+.hero-ctl { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--line-strong);
+    background: color-mix(in oklab, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    color: var(--ink); font: inherit; font-size: var(--fs-14); text-decoration: none; cursor: pointer; white-space: nowrap; }
+#full .on-out, .forest-hero.is-full #full .on-in { display: none; }
+.forest-hero.is-full #full .on-out { display: inline; }
+/* Full screen (where the browser allows it): the scene alone with the sample note; the top band and the About link step aside. */
+.forest-hero.is-full { height: 100vh; }
+.forest-hero.is-full .hero-top, .forest-hero.is-full .hero-ctl > a { display: none; }
+
+/* ── below the first screen ── */
+.how { margin: 24px 0 0; max-width: 46em; color: var(--ink); }
+.colophon { color: var(--ink-dim); font-size: var(--fs-14); margin: 14px 0 0; max-width: 46em; }
 footer p { max-width: none; }
 .foot-row { flex-direction: row; flex-wrap: wrap; justify-content: space-between; gap: 10px; text-align: left; }
-@media (min-width: 1024px) { :root { --fs-title: var(--fs-40); } }

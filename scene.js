@@ -41,21 +41,42 @@ function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^=
 function rng(seed) { let h = hash(seed) || 1; return () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 2 ** 32; }; }
 const f1 = (n) => Math.round(n * 10) / 10;
 
-/** How the forest is laid out at this width: rows, trees per row, and the scene's height (a phone gets more, shorter rows). */
-export function layout(n, W) {
-    const perRow = Math.max(3, Math.min(n || 1, Math.floor(W / (W < 600 ? 76 : 112))));
-    const rows = Math.max(1, Math.ceil(n / perRow));
-    const sky = W < 600 ? 250 : Math.round(Math.min(300, W * 0.23));
-    const room = Math.min(150, W / (perRow + 0.5));
-    const rowH = Math.round(Math.max(72, Math.min(128, room * 0.9)));
-    return { perRow, rows, sky, rowH, room, H: sky + rows * rowH + 100 };
+/** How the forest is laid out: rows, trees per row, the horizon and the scene's height.
+ *  Without `fit` (the drawings, the card): a height of its own for this width (a phone gets more, shorter rows).
+ *  With `fit` = { H, top, bottom } (the page, full screen): the scene fills H; `top` and `bottom` are kept for the page's words, the sun,
+ *  the moon and every tree stay clear of them, and the forest takes the trees-per-row that best fills the room it has. ⭐ If the trees
+ *  need more room than the screen gives, the scene grows taller than H: a tree is never dropped or hidden to fit a screen. */
+export function layout(n, W, fit) {
+    if (!fit) {
+        const perRow = Math.max(3, Math.min(n || 1, Math.floor(W / (W < 600 ? 76 : 112))));
+        const rows = Math.max(1, Math.ceil(n / perRow));
+        const sky = W < 600 ? 250 : Math.round(Math.min(300, W * 0.23));
+        const room = Math.min(150, W / (perRow + 0.5));
+        const rowH = Math.round(Math.max(72, Math.min(128, room * 0.9)));
+        const H = sky + rows * rowH + 100;
+        return { perRow, rows, sky, top: 0, rowH, room, H, forestTop: sky + 26, floor: H - 70, bots: H - 26 };
+    }
+    const top = Math.max(0, Math.round(fit.top || 0)), bottom = Math.max(0, Math.round(fit.bottom || 0)), Hs = Math.round(fit.H);
+    const band = Math.round(Math.min(220, Math.max(120, Hs * 0.2))), sky = top + band, strip = 78;
+    const area = Math.max(0, Hs - bottom - strip - sky - 26);
+    let best = null;
+    for (let per = 3; per <= Math.max(3, Math.min(n || 1, Math.floor(W / 44))); per++) {
+        const rows = Math.max(1, Math.ceil(n / per)), room = Math.min(150, W / (per + 0.5));
+        const score = Math.abs(Math.log(Math.max(1, area) / (rows * room * 0.8)));
+        if (!best || score < best.score) best = { per, rows, room, score };
+    }
+    const { per: perRow, rows, room } = best;
+    const rowH = Math.round(Math.max(room * 0.5, Math.min(room * 1.1, area / rows)));
+    const H = Math.max(Hs, sky + 26 + rows * rowH + strip + bottom);
+    const forestTop = H - bottom - strip - rows * rowH; // the forest sits on the ground; any spare ground is open meadow behind it
+    return { perRow, rows, sky, top, rowH, room, H, forestTop, floor: H - bottom - 70, bots: H - bottom - 26 };
 }
 
 /** The scene. `m` = moment(), `still` = no motion (reduced motion, and the drawings). */
 export function scene(file, m, W, o = {}) {
     const still = !!o.still;
     const trees = file ? file.trees : [];
-    const L = layout(trees.length, W), H = L.H, horizon = L.sky;
+    const L = layout(trees.length, W, o.H ? { H: o.H, top: o.top, bottom: o.bottom } : null), H = L.H, horizon = L.sky, span = horizon - L.top;
     const night = m.hour < 6 || m.hour >= 18, dawn = m.hour >= 6 && m.hour < 8.5, dusk = m.hour >= 16 && m.hour < 18;
     const grey = m.jan7 ? 0.55 : m.drizzle ? 0.28 : 0;
     const r = rng(`sky|${m.key}`);
@@ -78,7 +99,7 @@ export function scene(file, m, W, o = {}) {
         out.push(`<g>${s.join("")}</g>`);
     } else {
         // The sun, awakening: on its arc by the viewer's hour, rising in the morning.
-        const t = (m.hour - 6) / 12, sx = W * (0.08 + 0.84 * t), sy = horizon * (0.95 - 0.78 * Math.sin(Math.PI * t)), sr = Math.min(34, W * 0.045);
+        const t = (m.hour - 6) / 12, sx = W * (0.08 + 0.84 * t), sy = L.top + span * (0.95 - 0.78 * Math.sin(Math.PI * t)), sr = Math.min(34, W * 0.045, span * 0.14);
         out.push(`<g><circle cx="${f1(sx)}" cy="${f1(sy)}" r="${f1(sr * 3.2)}" fill="url(#${id("glow")})"/><circle cx="${f1(sx)}" cy="${f1(sy)}" r="${f1(sr)}" fill="${dawn || dusk ? "#ffc46b" : "#ffe28a"}"/>`
             + (dawn ? Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return `<line x1="${f1(sx + Math.cos(a) * sr * 1.35)}" y1="${f1(sy + Math.sin(a) * sr * 1.35)}" x2="${f1(sx + Math.cos(a) * sr * 1.85)}" y2="${f1(sy + Math.sin(a) * sr * 1.85)}" stroke="#ffc46b" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>`; }).join("") : "")
             + `</g>`);
@@ -89,12 +110,12 @@ export function scene(file, m, W, o = {}) {
     const clouds = m.jan7 ? 7 : m.drizzle ? 5 : 3;
     const cs = [];
     for (let i = 0; i < clouds; i++) {
-        const cx = r() * W, cy = horizon * (0.12 + r() * 0.45), k = 0.7 + r() * 0.7;
+        const cx = r() * W, cy = L.top + span * (0.12 + r() * 0.45), k = 0.7 + r() * 0.7;
         const tone = night ? (grey ? "#3b4160" : "#4a5078") : grey ? (m.jan7 ? "#8a93a3" : "#c7ced8") : "#ffffff";
         cs.push(`<g class="drift d${i % 3}" opacity="${night ? 0.75 : 0.92}">${cloud(cx, cy, 44 * k * Math.max(0.8, W / 900), tone)}</g>`);
     }
     out.push(`<g>${cs.join("")}</g>`);
-    if (night) out.push(moon(W * (W < 600 ? 0.68 : 0.72), horizon * 0.44, W < 600 ? 30 : 50, m.christmas));
+    if (night) out.push(moon(W * (W < 600 ? 0.68 : 0.72), L.top + span * 0.44, Math.min(W < 600 ? 30 : 50, span * 0.2), m.christmas));
 
     // ── the ground ──
     out.push(`<path d="M0 ${horizon + 14} Q ${W * 0.25} ${horizon - 6} ${W * 0.5} ${horizon + 6} T ${W} ${horizon + 2} V ${H} H 0 Z" fill="url(#${id("ground")})"/>`);
@@ -110,7 +131,7 @@ export function scene(file, m, W, o = {}) {
         // Every room the same width, half a room of stagger on odd rows, so a tree (at most .92 of its room) never leaves the frame.
         const room = L.room, pad = (W - room * (L.perRow + 0.5)) / 2;
         const offset = pad + (row % 2 ? room * 0.5 : 0) + (L.perRow - items.length) * room / 2;
-        const base = horizon + 26 + (row + 1) * L.rowH - L.rowH * 0.18;
+        const base = L.forestTop + (row + 1) * L.rowH - L.rowH * 0.18;
         const g = [];
         items.forEach((t, i) => g.push(tree(offset + (i + 0.5) * room, base, room * depth, t, rt, night, lights, still, i)));
         rowsOut.push(`<g>${g.join("")}</g>`);
@@ -120,7 +141,7 @@ export function scene(file, m, W, o = {}) {
     // ── the undergrowth: the small families together, along the forest floor ──
     const u = file ? file.undergrowth : 0;
     const shrubs = Math.min(Math.round(W / 11), Math.round(Math.sqrt(u) * 3.2));
-    const ru = rng(`under|${file ? file.day : ""}`), floor = H - 70;
+    const ru = rng(`under|${file ? file.day : ""}`), floor = L.floor;
     const ug = [];
     for (let i = 0; i < shrubs; i++) {
         const x = (i + 0.5) * (W / Math.max(1, shrubs)) + (ru() - 0.5) * 8, y = floor - 6 + ru() * 22, s = 7 + ru() * 7;
@@ -130,7 +151,7 @@ export function scene(file, m, W, o = {}) {
 
     // ── the B-Bots™: they tend the ground (a broom by day, a lantern by night), never a tree ──
     const bots = W < 600 ? 3 : 5, bg = [];
-    for (let i = 0; i < bots; i++) bg.push(`<g class="walk w${i % 3}">${bot((i + 0.5) * (W / bots), H - 26, night)}</g>`);
+    for (let i = 0; i < bots; i++) bg.push(`<g class="walk w${i % 3}">${bot((i + 0.5) * (W / bots), L.bots, night)}</g>`);
     out.push(`<g>${bg.join("")}</g>`);
 
     // ── the rain: even over the whole scene, never heavier anywhere; it falls and is gone ──
