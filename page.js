@@ -7,24 +7,24 @@ import { scene, usable, moment, facts } from "./scene.js";
 const DATA_URL = "/forest.sample.json";
 
 const box = document.getElementById("scene"), sample = document.getElementById("sample"), said = document.getElementById("facts");
-const hero = document.getElementById("hero"), top = document.getElementById("hero-top"), bot = document.getElementById("hero-bot");
+const first = document.getElementById("first"), top = document.getElementById("first-top"), bot = document.getElementById("first-bot");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 let file = null, drawnFor = "";
 
 /** The scene fills the first screen: its height, and the two bands the words keep (the top band, and the note at the bottom). */
 function draw(force) {
     const W = Math.max(320, Math.round(box.clientWidth || innerWidth)), m = moment(new Date());
-    hero.style.minHeight = "";
-    const H = Math.round(hero.clientHeight || innerHeight);
+    first.style.minHeight = "";
+    const H = Math.round(first.clientHeight || innerHeight);
     const t = top.offsetParent ? Math.ceil(top.offsetHeight) + 10 : 0, b = Math.ceil(bot.offsetHeight) + 6;
     const key = `${W}|${H}|${t}|${b}|${m.key}|${Math.floor(m.hour * 4)}|${still.matches}|${file ? file.day : ""}`;
-    if (!force && key === drawnFor) { hero.style.minHeight = box.dataset.h ? `${box.dataset.h}px` : ""; return; }
+    if (!force && key === drawnFor) { first.style.minHeight = box.dataset.h ? `${box.dataset.h}px` : ""; return; }
     drawnFor = key;
     box.innerHTML = scene(file, m, W, { still: still.matches, H, top: t, bottom: b });
     // If the trees need more room than the screen, the scene is taller: the first screen grows with it (no tree is ever hidden).
     const h = Number(box.querySelector("svg")?.getAttribute("height")) || H;
     box.dataset.h = h > H ? String(h) : "";
-    hero.style.minHeight = h > H ? `${h}px` : "";
+    first.style.minHeight = h > H ? `${h}px` : "";
 }
 function words() {
     const lang = document.documentElement.getAttribute("data-lang") === "km" ? "km" : "en";
@@ -56,9 +56,9 @@ if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
     full.hidden = false;
     full.addEventListener("click", () => {
         if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-        else (hero.requestFullscreen || hero.webkitRequestFullscreen).call(hero);
+        else (first.requestFullscreen || first.webkitRequestFullscreen).call(first);
     });
-    const change = () => { hero.classList.toggle("is-full", fsEl() === hero); draw(true); };
+    const change = () => { first.classList.toggle("is-full", fsEl() === first); draw(true); };
     document.addEventListener("fullscreenchange", change);
     document.addEventListener("webkitfullscreenchange", change);
 }
