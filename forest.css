@@ -16,7 +16,7 @@ header { gap: 12px; }
 .forest-first { position: relative; height: 100vh; height: 100svh; min-height: 420px; overflow: hidden; background: #0b1030; }
 .scene { position: absolute; inset: 0; margin: 0; line-height: 0; }
 .scene svg { display: block; width: 100%; height: auto; }
-.first-top { position: absolute; inset: 0 0 auto; padding-bottom: 14px; background: color-mix(in oklab, var(--bg) 80%, transparent);
+.first-top { position: absolute; inset: 0 0 auto; padding-bottom: 14px; background: color-mix(in oklab, var(--bg) 90%, transparent);
     -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .first-top { text-align: center; }
 .first-top header { text-align: left; }
