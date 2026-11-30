@@ -33,6 +33,8 @@ export function mount(box, file, m, bands, onFirstFrame) {
     const field = col(night ? FIELD.night : FIELD.day).lerp(col("#4a5568"), s.grey * 0.25);
 
     const glowTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, "rgba(255,246,216,.9)"); r.addColorStop(1, "rgba(255,246,216,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+    // A round dot for the stars (a WebGL point is a square, and reads as one on a phone).
+    const dotTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 32; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.beginPath(); g.arc(16, 16, 14, 0, Math.PI * 2); g.fill(); return new THREE.CanvasTexture(c); })();
     const glow = (x, y, z, size, opacity) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, depthWrite: false, transparent: true, opacity })); sp.position.set(x, y, z); sp.scale.setScalar(size); return sp; };
 
     // ── 2. THE FOREST (built once; the camera is fitted on every resize) ──
@@ -130,7 +132,7 @@ export function mount(box, file, m, bands, onFirstFrame) {
         back.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
         if (bd.stars.length) {
             const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.Float32BufferAttribute(bd.stars.flatMap(([x, y]) => [x, -y, -400]), 3));
-            back.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: "#ffffff", size: 2 * Math.min(devicePixelRatio || 1, 1.75), sizeAttenuation: false, transparent: true, opacity: 0.85 })));
+            back.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: "#ffffff", map: dotTex, alphaTest: 0.3, size: 2.6 * Math.min(devicePixelRatio || 1, 1.75), sizeAttenuation: false, transparent: true, opacity: 0.9 })));
         }
         back.add(new THREE.HemisphereLight("#ffffff", night ? "#5a6488" : "#c4cddc", night ? 1.1 : 1.9));
         const sunL = new THREE.DirectionalLight("#ffffff", night ? 0.4 : 0.9); sunL.position.set(0.3, 1, 1); back.add(sunL);
@@ -249,7 +251,7 @@ export function mount(box, file, m, bands, onFirstFrame) {
         resize(top, bottom) { fit(top, bottom); loop(); },
         dispose() {
             cancelAnimationFrame(raf); io?.disconnect(); document.removeEventListener("visibilitychange", vis);
-            disposeScene(back); disposeScene(front); disposeScene(scene); glowTex.dispose(); renderer.dispose(); canvas.remove();
+            disposeScene(back); disposeScene(front); disposeScene(scene); glowTex.dispose(); dotTex.dispose(); renderer.dispose(); canvas.remove();
         },
     };
 }
