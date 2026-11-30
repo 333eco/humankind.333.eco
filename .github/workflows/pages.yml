@@ -1,0 +1,33 @@
+# humankind.333.eco on GitHub Pages, deployed by this workflow and never from the branch, so the sample check is a property of
+# every deploy (login SPEC §11.7): from 7 January 2027 a sample file is refused before anything is uploaded.
+name: pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-sample.mjs
+      - run: node --test test/scene.test.mjs test/deploy.test.mjs
+      - run: mkdir -p _site && cp index.html scene.js page.js lang.js theme.js hb.css forest.css analytics.js forest.sample.json favicon.svg apple-touch-icon.png icon-192.png icon-512.png site.webmanifest og.png CNAME _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

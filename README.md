@@ -1,0 +1,31 @@
+# humankind.333.eco — the Forest of Humankind
+
+One public page: each tree is a family whose relatives have confirmed to one another how they are related, drawn as one forest.
+Plain static files, no build: `index.html` · `scene.js` (the whole picture: one pure function from the day's file, the viewer's
+moment and a width to an SVG) · `page.js` (fetch, check, draw) · `lang.js` · `forest.css`. `hb.css` and `theme.js` are
+login.333.eco's, byte-identical (pinned by `test/deploy.test.mjs`). `analytics.js` is the estate's visit counter.
+
+**The data.** The page reads ONE file a day, made by login.333.eco from its kinship layer, with every floor applied there (no tree
+below a floor of people, none until enough families pass it, a size and generation pair drawn only when several trees share it,
+counts rounded down, no id, the order reshuffled daily). Until 7 January 2027 it reads `forest.sample.json`: **invented families**,
+made by running login's own function on made-up links, so the sample can show no more than the real file will. ⛔ This repo never
+holds that function, its floors, or the spec: login's repo is private and holds both.
+
+**The sample stops itself.** From 7 January 2027 00:00 UTC the page refuses a file marked `"sample": true` (it draws only the sky and
+the ground) and the deploy refuses to ship one (`scripts/check-sample.mjs`, the first step of `.github/workflows/pages.yml`; Pages
+deploys only through that workflow). At launch: delete `forest.sample.json`, point `DATA_URL` in `page.js` at
+`https://login.333.eco/forest.json`, drop the named-crawler `noindex` lines in `index.html`.
+
+**What the picture will not do**, each held by a test in `test/scene.test.mjs`: re-order trees by size · let two trees overlap or
+leave the frame · let the sky, the weather or the rain depend on the data · rain harder anywhere · light one tree more than another ·
+keep an earlier day's file. The weather follows the calendar (a downpour on 7 January, lights from 1 December to 7 January, a drizzle
+about one day in five) and the sun and moon the viewer's own clock. Under reduced motion the scene is a still frame.
+
+**The characters are stand-ins** drawn in code, not the illustrations: Tonsay™ in the sky form (seven stars holding the moon-bowl,
+mute), the B-Elves™ on the moon in the Christmas season, B-Bots™ tending the ground (no heart drawn on them).
+
+**The Khmer is our own draft** until a native reader approves it, and the page says so in Khmer.
+
+**Rebuild the preview card** (`og.png`, no family data in it, sample or real): `node scripts/build-og.mjs`. Tests: `npm test`.
+
+When this README and MA's memory disagree, memory is canonical.

@@ -1,0 +1,238 @@
+// The Forest of Humankind's scene: ONE pure function from (the day's file, the viewer's moment, a size) to an SVG string. The page,
+// the drawings on demo.333.eco and the tests all run this same code. It reads nothing else: no clock of its own, no storage, no
+// network. Everything in the picture that is not a tree or the undergrowth follows the CALENDAR and the viewer's own clock, never
+// the data (a cloud sized by anything would publish a figure).
+//
+// What it will not draw, whatever the file says: a person, a name, a number, a map, a ranking (trees take their place from the
+// file's shuffled order, never their size), a countdown, a goal, a share of anything, a shrinking tree, a pond or a puddle.
+
+/** From this instant (7 January 2027 00:00 UTC) a sample file is refused: the page draws the scene and nothing about families. */
+export const SAMPLE_UNTIL = Date.UTC(2027, 0, 7);
+
+const SIZES = { "10-24": 0.5, "25-99": 0.64, "10-99": 0.57, "100-999": 0.8, "100+": 0.84, "1000+": 0.94 };
+const GENS = { "2": 2, "3": 3, "4": 4, "5+": 5, "2-3": 0, "4+": 0 }; // 0 = a coarse band: a round crown, no layers to count
+const COARSE_H = { "2-3": 2.5, "4+": 4.5 };
+/** The seven stream colors, ruby to diamond (brand.333.eco `dist/tokens.json` gems; Tonsay's stars). */
+const GEMS = ["#c8102e", "#e85d04", "#f0b429", "#00a36c", "#0f52ba", "#9966cc", "#f4f7ff"];
+
+/** The file, or null if it may not be drawn: malformed, or a sample at or after SAMPLE_UNTIL. Nothing of an earlier day is kept. */
+export function usable(file, nowMs) {
+    if (!file || file.v !== 1 || !Array.isArray(file.trees) || typeof file.sample !== "boolean") return null;
+    if (file.sample && nowMs >= SAMPLE_UNTIL) return null;
+    for (const t of file.trees) if (!t || !(t.size in SIZES) || !(t.gen in GENS)) return null;
+    for (const k of ["undergrowth", "families", "links"]) if (!Number.isInteger(file[k]) || file[k] < 0) return null;
+    return file;
+}
+
+/** The viewer's moment, from their own local date and clock. Weather is chosen from the date alone. */
+export function moment(d) {
+    const y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate(), hour = d.getHours() + d.getMinutes() / 60;
+    const jan7 = m === 1 && day === 7;
+    return {
+        key: `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
+        hour,
+        jan7,
+        christmas: m === 12 || (m === 1 && day <= 7),
+        drizzle: !jan7 && hash(`${y}-${m}-${day}`) % 5 === 0,
+    };
+}
+
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { let h = hash(seed) || 1; return () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 2 ** 32; }; }
+const f1 = (n) => Math.round(n * 10) / 10;
+
+/** How the forest is laid out at this width: rows, trees per row, and the scene's height (a phone gets more, shorter rows). */
+export function layout(n, W) {
+    const perRow = Math.max(3, Math.min(n || 1, Math.floor(W / (W < 600 ? 76 : 112))));
+    const rows = Math.max(1, Math.ceil(n / perRow));
+    const sky = W < 600 ? 250 : Math.round(Math.min(300, W * 0.23));
+    const room = Math.min(150, W / (perRow + 0.5));
+    const rowH = Math.round(Math.max(72, Math.min(128, room * 0.9)));
+    return { perRow, rows, sky, rowH, room, H: sky + rows * rowH + 100 };
+}
+
+/** The scene. `m` = moment(), `still` = no motion (reduced motion, and the drawings). */
+export function scene(file, m, W, o = {}) {
+    const still = !!o.still;
+    const trees = file ? file.trees : [];
+    const L = layout(trees.length, W), H = L.H, horizon = L.sky;
+    const night = m.hour < 6 || m.hour >= 18, dawn = m.hour >= 6 && m.hour < 8.5, dusk = m.hour >= 16 && m.hour < 18;
+    const grey = m.jan7 ? 0.55 : m.drizzle ? 0.28 : 0;
+    const r = rng(`sky|${m.key}`);
+    const out = [];
+    const id = (s) => `foh-${s}`;
+
+    // ── the sky ──
+    const sky = night ? ["#0b1030", "#1c2350", "#2d2f5e"] : dawn ? ["#7fa8e0", "#f3c9a4", "#ffd9a8"] : dusk ? ["#5e7fc4", "#e8a98c", "#f6c48e"] : ["#5d9be0", "#9cc8f0", "#d8ecfb"];
+    out.push(`<defs><linearGradient id="${id("sky")}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".7" stop-color="${sky[1]}"/><stop offset="1" stop-color="${sky[2]}"/></linearGradient>`
+        + `<linearGradient id="${id("ground")}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${night ? "#1d3a2c" : "#7cb46b"}"/><stop offset="1" stop-color="${night ? "#10241b" : "#4f8a4a"}"/></linearGradient>`
+        + `<radialGradient id="${id("glow")}"><stop offset="0" stop-color="#fff6d8" stop-opacity=".9"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient>`
+        + `<radialGradient id="${id("lamp")}"><stop offset="0" stop-color="#ffd27a" stop-opacity=".85"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>`);
+    out.push(`<rect width="${W}" height="${horizon + 40}" fill="url(#${id("sky")})"/>`); // the ground covers below; the sky never knows the forest's size
+
+    if (night) {
+        // Stars: the date's own, never data.
+        const n = Math.round(W / 9);
+        const s = [];
+        for (let i = 0; i < n; i++) s.push(`<circle class="tw${i % 3}" cx="${f1(r() * W)}" cy="${f1(r() * horizon * 0.92)}" r="${f1(0.6 + r() * 1.1)}" fill="#fff" opacity="${f1(0.45 + r() * 0.5)}"/>`);
+        out.push(`<g>${s.join("")}</g>`);
+    } else {
+        // The sun, awakening: on its arc by the viewer's hour, rising in the morning.
+        const t = (m.hour - 6) / 12, sx = W * (0.08 + 0.84 * t), sy = horizon * (0.95 - 0.78 * Math.sin(Math.PI * t)), sr = Math.min(34, W * 0.045);
+        out.push(`<g><circle cx="${f1(sx)}" cy="${f1(sy)}" r="${f1(sr * 3.2)}" fill="url(#${id("glow")})"/><circle cx="${f1(sx)}" cy="${f1(sy)}" r="${f1(sr)}" fill="${dawn || dusk ? "#ffc46b" : "#ffe28a"}"/>`
+            + (dawn ? Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return `<line x1="${f1(sx + Math.cos(a) * sr * 1.35)}" y1="${f1(sy + Math.sin(a) * sr * 1.35)}" x2="${f1(sx + Math.cos(a) * sr * 1.85)}" y2="${f1(sy + Math.sin(a) * sr * 1.85)}" stroke="#ffc46b" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>`; }).join("") : "")
+            + `</g>`);
+    }
+    if (grey) out.push(`<rect width="${W}" height="${horizon + 24}" fill="#4a5568" opacity="${grey}"/>`);
+
+    // Clouds: a few by the date, more and greyer on a wet day; they drift, and rain falls evenly from the whole sky.
+    const clouds = m.jan7 ? 7 : m.drizzle ? 5 : 3;
+    const cs = [];
+    for (let i = 0; i < clouds; i++) {
+        const cx = r() * W, cy = horizon * (0.12 + r() * 0.45), k = 0.7 + r() * 0.7;
+        const tone = night ? (grey ? "#3b4160" : "#4a5078") : grey ? (m.jan7 ? "#8a93a3" : "#c7ced8") : "#ffffff";
+        cs.push(`<g class="drift d${i % 3}" opacity="${night ? 0.75 : 0.92}">${cloud(cx, cy, 44 * k * Math.max(0.8, W / 900), tone)}</g>`);
+    }
+    out.push(`<g>${cs.join("")}</g>`);
+    if (night) out.push(moon(W * (W < 600 ? 0.68 : 0.72), horizon * 0.44, W < 600 ? 30 : 50, m.christmas));
+
+    // ── the ground ──
+    out.push(`<path d="M0 ${horizon + 14} Q ${W * 0.25} ${horizon - 6} ${W * 0.5} ${horizon + 6} T ${W} ${horizon + 2} V ${H} H 0 Z" fill="url(#${id("ground")})"/>`);
+
+    // ── the forest: each tree in its own room, rows staggered, order from the file (never size) ──
+    const rt = rng(`trees|${file ? file.day : ""}`);
+    const lights = m.christmas;
+    const rowsOut = [];
+    for (let row = 0; row < L.rows; row++) {
+        const items = trees.slice(row * L.perRow, (row + 1) * L.perRow);
+        if (!items.length) continue;
+        const depth = L.rows === 1 ? 1 : 0.72 + 0.28 * (row / (L.rows - 1));
+        // Every room the same width, half a room of stagger on odd rows, so a tree (at most .92 of its room) never leaves the frame.
+        const room = L.room, pad = (W - room * (L.perRow + 0.5)) / 2;
+        const offset = pad + (row % 2 ? room * 0.5 : 0) + (L.perRow - items.length) * room / 2;
+        const base = horizon + 26 + (row + 1) * L.rowH - L.rowH * 0.18;
+        const g = [];
+        items.forEach((t, i) => g.push(tree(offset + (i + 0.5) * room, base, room * depth, t, rt, night, lights, still, i)));
+        rowsOut.push(`<g>${g.join("")}</g>`);
+    }
+    out.push(rowsOut.join(""));
+
+    // ── the undergrowth: the small families together, along the forest floor ──
+    const u = file ? file.undergrowth : 0;
+    const shrubs = Math.min(Math.round(W / 11), Math.round(Math.sqrt(u) * 3.2));
+    const ru = rng(`under|${file ? file.day : ""}`), floor = H - 70;
+    const ug = [];
+    for (let i = 0; i < shrubs; i++) {
+        const x = (i + 0.5) * (W / Math.max(1, shrubs)) + (ru() - 0.5) * 8, y = floor - 6 + ru() * 22, s = 7 + ru() * 7;
+        ug.push(bush(x, y, s, night, ru()));
+    }
+    out.push(`<g>${ug.join("")}</g>`);
+
+    // ── the B-Bots™: they tend the ground (a broom by day, a lantern by night), never a tree ──
+    const bots = W < 600 ? 3 : 5, bg = [];
+    for (let i = 0; i < bots; i++) bg.push(`<g class="walk w${i % 3}">${bot((i + 0.5) * (W / bots), H - 26, night)}</g>`);
+    out.push(`<g>${bg.join("")}</g>`);
+
+    // ── the rain: even over the whole scene, never heavier anywhere; it falls and is gone ──
+    if (m.jan7 || m.drizzle) out.push(rain(W, H, m.jan7, r));
+
+    const css = still ? "" : `<style>`
+        + `.drift{animation:foh-drift 90s linear infinite alternate}.d1{animation-duration:120s}.d2{animation-duration:150s}`
+        + `@keyframes foh-drift{to{transform:translateX(60px)}}`
+        + `.walk{animation:foh-walk 26s ease-in-out infinite alternate}.w1{animation-duration:34s}.w2{animation-duration:41s}`
+        + `@keyframes foh-walk{to{transform:translateX(70px)}}`
+        + `.tw1{animation:foh-tw 3.2s ease-in-out infinite alternate}.tw2{animation:foh-tw 4.6s ease-in-out infinite alternate}`
+        + `.lt{animation:foh-tw 2.4s ease-in-out infinite alternate}.lt.b{animation-delay:-1.2s}`
+        + `@keyframes foh-tw{to{opacity:.35}}`
+        + `.rain{animation:foh-rain 1.1s linear infinite}.rain.slow{animation-duration:2.6s}`
+        + `@keyframes foh-rain{to{transform:translateY(${H}px)}}`
+        + `@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true" focusable="false">${css}${out.join("")}</svg>`;
+}
+
+/** A cloud: overlapping circles on a flat base. */
+function cloud(cx, cy, s, fill) {
+    return `<g fill="${fill}"><ellipse cx="${f1(cx)}" cy="${f1(cy + s * 0.25)}" rx="${f1(s * 1.6)}" ry="${f1(s * 0.42)}"/><circle cx="${f1(cx - s * 0.6)}" cy="${f1(cy)}" r="${f1(s * 0.55)}"/><circle cx="${f1(cx + s * 0.1)}" cy="${f1(cy - s * 0.25)}" r="${f1(s * 0.75)}"/><circle cx="${f1(cx + s * 0.8)}" cy="${f1(cy + s * 0.05)}" r="${f1(s * 0.5)}"/></g>`;
+}
+
+/** One family's tree in its room: width from the size band, one layer of crown per generation (a coarse band: a round crown). */
+function tree(cx, base, room, t, rt, night, lights, still, i) {
+    const w = room * SIZES[t.size], layers = GENS[t.gen], hue = 108 + Math.round(rt() * 34), lit = night ? 0.62 : 1;
+    const leaf = (k) => `hsl(${hue} ${Math.round(42 + k * 6)}% ${Math.round((30 + k * 7) * lit)}%)`;
+    const th = w * 0.36, trunkH = th * 0.9, trunkW = Math.max(3, w * 0.1);
+    const g = [`<rect x="${f1(cx - trunkW / 2)}" y="${f1(base - trunkH)}" width="${f1(trunkW)}" height="${f1(trunkH)}" rx="${f1(trunkW / 3)}" fill="${night ? "#3d2d22" : "#6b4a33"}"/>`];
+    const spots = [];
+    if (layers) {
+        for (let k = 0; k < layers; k++) {
+            const lw = w * (1 - k * 0.14), y = base - trunkH - k * th * 0.72;
+            g.push(`<ellipse cx="${f1(cx)}" cy="${f1(y - th * 0.3)}" rx="${f1(lw / 2)}" ry="${f1(th * 0.56)}" fill="${leaf(k)}"/>`);
+            spots.push([cx - lw * 0.3, y - th * 0.18], [cx + lw * 0.28, y - th * 0.26]);
+        }
+    } else {
+        const h = th * 0.72 * COARSE_H[t.gen] + th * 0.5, cy = base - trunkH - h / 2 + th * 0.2;
+        g.push(`<ellipse cx="${f1(cx)}" cy="${f1(cy)}" rx="${f1(w / 2)}" ry="${f1(h / 2)}" fill="${leaf(1)}"/><ellipse cx="${f1(cx - w * 0.12)}" cy="${f1(cy - h * 0.12)}" rx="${f1(w * 0.3)}" ry="${f1(h * 0.3)}" fill="${leaf(2)}"/>`);
+        spots.push([cx - w * 0.3, cy], [cx + w * 0.25, cy - h * 0.2], [cx - w * 0.05, cy + h * 0.25], [cx + w * 0.2, cy + h * 0.15]);
+    }
+    // Christmas: the same seven lights on every tree, the same size and brightness, whatever the tree.
+    if (lights) {
+        const pick = spots.length >= 7 ? spots.slice(0, 7) : spots.concat(spots.map(([x, y]) => [x + w * 0.12, y + th * 0.12])).slice(0, 7);
+        while (pick.length < 7) pick.push([cx + (pick.length - 3) * w * 0.08, base - trunkH - th * 0.2]);
+        pick.forEach(([x, y], k) => g.push(`<circle class="lt${k % 2 ? " b" : ""}" cx="${f1(x)}" cy="${f1(y)}" r="2.4" fill="${["#ffd27a", "#ff8a8a", "#9fd3ff", "#ffe9a8"][k % 4]}"${night ? ` style="filter:drop-shadow(0 0 3px #ffd27a)"` : ""}/>`));
+    }
+    return `<g class="tree">${g.join("")}</g>`;
+}
+
+function bush(x, y, s, night, v) {
+    const c = night ? (v > 0.5 ? "#24503a" : "#1d4430") : v > 0.5 ? "#5fa557" : "#4e9449";
+    return `<g fill="${c}"><circle cx="${f1(x - s * 0.5)}" cy="${f1(y)}" r="${f1(s * 0.6)}"/><circle cx="${f1(x + s * 0.4)}" cy="${f1(y + 1)}" r="${f1(s * 0.55)}"/><circle cx="${f1(x)}" cy="${f1(y - s * 0.35)}" r="${f1(s * 0.65)}"/></g>`;
+}
+
+/** A small round caretaker robot: a broom by day, a lantern by night. No heart is drawn on it. */
+function bot(x, y, night) {
+    const body = night ? "#c9cfdc" : "#eef1f7", trim = "#0f52ba";
+    const tool = night
+        ? `<circle cx="${f1(x + 15)}" cy="${f1(y - 14)}" r="22" fill="url(#foh-lamp)"/><line x1="${f1(x + 9)}" y1="${f1(y - 14)}" x2="${f1(x + 15)}" y2="${f1(y - 20)}" stroke="${trim}" stroke-width="2"/><rect x="${f1(x + 12)}" y="${f1(y - 20)}" width="7" height="9" rx="2" fill="#ffd27a"/>`
+        : `<line x1="${f1(x + 9)}" y1="${f1(y - 12)}" x2="${f1(x + 20)}" y2="${f1(y + 7)}" stroke="#8a6a44" stroke-width="2.2" stroke-linecap="round"/><path d="M${f1(x + 16)} ${f1(y + 5)} l9 4 l-2 4 l-10 -3 z" fill="#c9a36a"/>`;
+    return `<g>${tool}<rect x="${f1(x - 9)}" y="${f1(y - 14)}" width="18" height="16" rx="6" fill="${body}" stroke="${trim}" stroke-width="1.5"/>`
+        + `<circle cx="${f1(x)}" cy="${f1(y - 20)}" r="8" fill="${body}" stroke="${trim}" stroke-width="1.5"/><circle cx="${f1(x - 3)}" cy="${f1(y - 21)}" r="1.4" fill="#16141c"/><circle cx="${f1(x + 3)}" cy="${f1(y - 21)}" r="1.4" fill="#16141c"/>`
+        + `<line x1="${f1(x)}" y1="${f1(y - 28)}" x2="${f1(x)}" y2="${f1(y - 33)}" stroke="${trim}" stroke-width="1.5"/><circle cx="${f1(x)}" cy="${f1(y - 34)}" r="2" fill="#ffd27a"/>`
+        + `<circle cx="${f1(x - 5)}" cy="${f1(y + 3)}" r="3" fill="#5b5766"/><circle cx="${f1(x + 5)}" cy="${f1(y + 3)}" r="3" fill="#5b5766"/></g>`;
+}
+
+/** The night moon: a mortar-shaped half-moon bowl, Tonsay™'s seven stars hugging it (mute, the sky form), and in the Christmas
+ *  season the B-Elves™ peeking over its rim, ears bistable (an elf's to some, a rabbit's to others). */
+function moon(cx, cy, R, christmas) {
+    const bowl = `<path d="M${f1(cx - R)} ${f1(cy)} A ${f1(R)} ${f1(R)} 0 0 0 ${f1(cx + R)} ${f1(cy)} Z" fill="#f6e7b8"/><ellipse cx="${f1(cx)}" cy="${f1(cy)}" rx="${f1(R)}" ry="${f1(R * 0.16)}" fill="#e9d293"/>`;
+    const elves = christmas ? [-0.45, 0, 0.45].map((k, i) => {
+        const ex = cx + k * R, ey = cy - R * 0.08, s = R * 0.17, tilt = (i - 1) * 8;
+        return `<g transform="rotate(${tilt} ${f1(ex)} ${f1(ey)})"><ellipse cx="${f1(ex - s * 0.45)}" cy="${f1(ey - s * 1.7)}" rx="${f1(s * 0.26)}" ry="${f1(s * 0.95)}" fill="#dfe4ee" transform="rotate(-14 ${f1(ex - s * 0.45)} ${f1(ey - s * 1.7)})"/><ellipse cx="${f1(ex + s * 0.45)}" cy="${f1(ey - s * 1.7)}" rx="${f1(s * 0.26)}" ry="${f1(s * 0.95)}" fill="#dfe4ee" transform="rotate(14 ${f1(ex + s * 0.45)} ${f1(ey - s * 1.7)})"/>`
+            + `<circle cx="${f1(ex)}" cy="${f1(ey - s * 0.5)}" r="${f1(s * 0.75)}" fill="#eef1f7"/><circle cx="${f1(ex - s * 0.26)}" cy="${f1(ey - s * 0.35)}" r="${f1(s * 0.13)}" fill="#16141c"/><circle cx="${f1(ex + s * 0.26)}" cy="${f1(ey - s * 0.35)}" r="${f1(s * 0.13)}" fill="#16141c"/></g>`;
+    }).join("") : "";
+    // Tonsay's stars: ears above-left, head, back, haunch, and two paws wrapping the bowl. Ruby to diamond.
+    const P = [[-0.95, -1.75], [-0.45, -1.85], [-0.72, -0.72], [-1.5, -0.3], [-1.38, 0.62], [-0.22, 0.38], [0.48, 0.5]].map(([a, b]) => [cx + a * R, cy + b * R]);
+    const lines = [[0, 2], [1, 2], [2, 3], [3, 4], [4, 5], [2, 5], [5, 6]].map(([a, b]) => `<line x1="${f1(P[a][0])}" y1="${f1(P[a][1])}" x2="${f1(P[b][0])}" y2="${f1(P[b][1])}" stroke="#dfe4ff" stroke-width="1.3" opacity=".6"/>`).join("");
+    const stars = P.map(([x, y], i) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(Math.max(3.2, R * 0.1))}" fill="${GEMS[i]}" style="filter:drop-shadow(0 0 3px ${GEMS[i]})"/>`).join("");
+    return `<g><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R * 2.1)}" fill="url(#foh-glow)" opacity=".35"/>${elves}${bowl}${lines}${stars}</g>`;
+}
+
+/** Rain over the whole scene: a uniform grid, jittered, so no part of the forest gets more than another. */
+function rain(W, H, heavy, r) {
+    const gap = heavy ? 20 : 42, len = heavy ? 15 : 9, drops = [];
+    for (let y = 0; y < H; y += gap) for (let x = (y / gap) % 2 ? gap / 2 : 0; x < W; x += gap) {
+        const jx = x + (r() - 0.5) * gap * 0.6, jy = y + (r() - 0.5) * gap * 0.6;
+        for (const dy of [0, -H]) drops.push(`<line x1="${f1(jx)}" y1="${f1(jy + dy)}" x2="${f1(jx - 2)}" y2="${f1(jy + dy + len)}"/>`);
+    }
+    return `<g class="rain${heavy ? "" : " slow"}" stroke="#dbe7f5" stroke-width="${heavy ? 1.6 : 1.1}" stroke-linecap="round" opacity="${heavy ? 0.7 : 0.55}">${drops.join("")}</g>`;
+}
+
+/** The day's facts in one sentence, for screen readers (the scene is decorative). Never a share, a goal or a countdown. */
+export function facts(file, lang) {
+    if (!file) return lang === "km" ? "ព្រៃនៅថ្ងៃនេះ៖ មានតែមេឃ និងដី។" : "Today's forest: only the sky and the ground so far.";
+    const km = lang === "km", n = (x) => (km ? kmDigits(x.toLocaleString("en-US")) : x.toLocaleString("en-US"));
+    const few = (x) => (x === 0 ? (km ? "តិចជាងដប់" : "fewer than ten") : (km ? `ប្រហែល ${n(x)}` : `about ${n(x)}`));
+    const pre = file.sample ? (km ? "គ្រួសារស្រមៃ៖ " : "Imagined: ") : "";
+    return km
+        ? `${pre}ព្រៃមានដើមឈើ ${n(file.trees.length)} ដើម និងគុម្ពោតព្រៃនៃគ្រួសារតូចៗ ${few(file.undergrowth)}។ តំណភ្ជាប់គ្រួសារដែលបានបញ្ជាក់ ${few(file.links)}។`
+        : `${pre}The forest has ${n(file.trees.length)} ${file.trees.length === 1 ? "tree" : "trees"} and an undergrowth of ${few(file.undergrowth)} smaller families, from ${few(file.links)} confirmed family links.`;
+}
+const kmDigits = (s) => s.replace(/\d/g, (d) => "០១២៣៤៥៦៧៨៩"[d]);

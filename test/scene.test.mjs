@@ -1,0 +1,130 @@
+// The forest's guards (login SPEC §11.3, §11.5, §11.7; MA A763). Each was seen failing first: the sabotage is named per test.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { scene, usable, moment, facts, layout, SAMPLE_UNTIL } from "../scene.js";
+
+const file = (trees, extra = {}) => ({ v: 1, day: "2026-11-29", sample: true, trees, undergrowth: 140, families: 170, links: 6070, ...extra });
+const T = (size, gen) => ({ size, gen });
+const SAMPLE = JSON.parse(readFileSync(new URL("../forest.sample.json", import.meta.url), "utf8"));
+const NOON = { key: "2026-11-29", hour: 12, jan7: false, christmas: false, drizzle: false };
+
+/** Each drawn tree: its trunk (x, width, base) and its crown's horizontal extent, in drawing order. */
+function trees(svg) {
+    return [...svg.matchAll(/<g class="tree">(.*?)<\/g>/g)].map(([, g]) => {
+        const [, x, y, w, h] = g.match(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.-]+)" height="([\d.-]+)"/).map(Number);
+        const cx = x + w / 2;
+        const half = Math.max(...[...g.matchAll(/<ellipse cx="([\d.-]+)" cy="[\d.-]+" rx="([\d.-]+)"/g)].map(([, ex, rx]) => Math.abs(Number(ex) - cx) + Number(rx)));
+        return { cx, base: y + h, half, lights: [...g.matchAll(/class="lt/g)].length, lightR: [...g.matchAll(/class="lt[^"]*" cx="[\d.-]+" cy="[\d.-]+" r="([\d.]+)"/g)].map((m) => m[1]) };
+    });
+}
+
+test("a sample is refused from 7 January 2027 00:00 UTC; a real file is not (sabotage: the sample line removed → caught)", () => {
+    assert.equal(SAMPLE_UNTIL, Date.UTC(2027, 0, 7));
+    const f = file([T("10-24", "2")]);
+    assert.ok(usable(f, SAMPLE_UNTIL - 1), "the last instant of 6 January (UTC) still draws it");
+    assert.equal(usable(f, SAMPLE_UNTIL), null, "7 January 00:00 UTC refuses it");
+    assert.ok(usable({ ...f, sample: false }, SAMPLE_UNTIL + 864e5), "a real file draws after that date");
+    // Refused, the page draws only the scene: no tree, no undergrowth, and the words say nothing about families.
+    const svg = scene(null, NOON, 1280);
+    assert.equal(trees(svg).length, 0);
+    assert.doesNotMatch(facts(null, "en"), /famil/i);
+});
+
+test("a malformed file is refused whole (an unknown band, a missing count, a non-boolean sample)", () => {
+    for (const bad of [file([T("5-9", "2")]), file([T("10-24", "1")]), { ...file([]), links: undefined }, { ...file([]), sample: "yes" }, { ...file([]), v: 2 }, null])
+        assert.equal(usable(bad, 0), null, JSON.stringify(bad));
+});
+
+test("trees are drawn in the file's order, never re-ordered by size (sabotage: a sort by size in scene() → caught)", () => {
+    const order = [T("10-24", "2"), T("1000+", "5+"), T("25-99", "3"), T("100-999", "4"), T("10-24", "3"), T("1000+", "2"), T("25-99", "4")];
+    for (const trs of [order, order.slice().reverse()]) {
+        const drawn = trees(scene(file(trs), NOON, 1280));
+        const widthRank = (t) => ["10-24", "25-99", "10-99", "100-999", "100+", "1000+"].indexOf(t.size);
+        // Within one row, a bigger size band is always a wider crown, so the drawn widths must follow the FILE's order of bands.
+        const pairs = drawn.slice(1).map((d, i) => [Math.sign(d.half - drawn[i].half), Math.sign(widthRank(trs[i + 1]) - widthRank(trs[i]))]);
+        for (const [a, b] of pairs) if (b !== 0) assert.equal(a, b, JSON.stringify(pairs));
+    }
+});
+
+test("no two trees overlap, and none leaves the frame, at a phone's width and a desktop's (sabotage: crowns at 1.2 of their room → caught)", () => {
+    for (const W of [320, 390, 768, 1280, 1920]) {
+        const drawn = trees(scene(SAMPLE, NOON, W)), rows = new Map();
+        for (const t of drawn) (rows.get(t.base) ?? rows.set(t.base, []).get(t.base)).push(t);
+        for (const row of rows.values()) {
+            row.sort((a, b) => a.cx - b.cx);
+            for (let i = 0; i < row.length; i++) {
+                assert.ok(row[i].cx - row[i].half >= 0 && row[i].cx + row[i].half <= W, `W=${W}: a tree leaves the frame`);
+                if (i) assert.ok(row[i - 1].cx + row[i - 1].half <= row[i].cx - row[i].half + 0.2, `W=${W}: two trees overlap`);
+            }
+        }
+        assert.equal(drawn.length, SAMPLE.trees.length, `W=${W}: one tree per family`);
+    }
+});
+
+test("the weather and the sky never depend on the data (sabotage: clouds counted from the trees → caught)", () => {
+    const a = file([T("10-24", "2"), T("10-24", "2"), T("10-24", "2")]), b = file([T("1000+", "5+"), T("100-999", "4"), T("1000+", "5+")], { undergrowth: 990, links: 99990 });
+    const sky = (svg) => svg.slice(0, svg.indexOf("<path d=\"M0 ")).replace(/viewBox="[^"]*" width="\d+" height="\d+"|translateY\(\d+px\)/g, "");
+    const rain = (svg) => (svg.match(/<g class="rain[\s\S]*?<\/g>/) || [""])[0];
+    for (const m of [NOON, { ...NOON, hour: 22 }, { ...NOON, key: "2027-01-07", jan7: true, christmas: true }, { ...NOON, drizzle: true }]) {
+        // The sky (sun, moon, stars, clouds) is the same over ANY forest, of any size or count, and over none.
+        for (const other of [b, SAMPLE, file([T("25-99", "3"), T("25-99", "3"), T("25-99", "3"), T("25-99", "3"), T("25-99", "3")]), null])
+            assert.equal(sky(scene(a, m, 1280)), sky(scene(other, m, 1280)), "sky, sun, moon, clouds");
+        // Rain over a scene of the same height is the same rain, whatever its trees.
+        assert.equal(rain(scene(a, m, 1280)), rain(scene(b, m, 1280)), "rain");
+    }
+});
+
+test("the rain is even over the whole scene: every quarter of the width gets the same rain (sabotage: rain only over the left half → caught)", () => {
+    for (const heavy of [true, false]) {
+        const svg = scene(SAMPLE, { ...NOON, jan7: heavy, drizzle: !heavy, christmas: heavy }, 1280);
+        const xs = [...(svg.match(/<g class="rain[\s\S]*?<\/g>/) || [""])[0].matchAll(/<line x1="([\d.-]+)"/g)].map((m) => Number(m[1]));
+        assert.ok(xs.length > 50);
+        const q = [0, 0, 0, 0];
+        for (const x of xs) q[Math.min(3, Math.max(0, Math.floor(x / 320)))]++;
+        const mean = xs.length / 4;
+        for (const n of q) assert.ok(Math.abs(n - mean) / mean < 0.15, JSON.stringify(q));
+    }
+});
+
+test("the Christmas lights: the same seven on every tree, the same size, whatever the family (sabotage: one light per generation → caught)", () => {
+    const drawn = trees(scene(SAMPLE, { ...NOON, christmas: true }, 1280));
+    assert.ok(drawn.length > 5);
+    for (const t of drawn) { assert.equal(t.lights, 7); assert.deepEqual(new Set(t.lightR), new Set(["2.4"])); }
+    assert.ok(trees(scene(SAMPLE, NOON, 1280)).every((t) => t.lights === 0), "no lights outside the season");
+});
+
+test("the calendar: a downpour on 7 January, lights from 1 December through 7 January, a drizzle about one day in five", () => {
+    const at = (s) => moment(new Date(`${s}T12:00:00`));
+    assert.equal(at("2027-01-07").jan7, true);
+    assert.equal(at("2027-01-07").christmas, true);
+    assert.equal(at("2026-12-01").christmas, true);
+    assert.equal(at("2026-11-30").christmas, false);
+    assert.equal(at("2027-01-08").christmas, false);
+    let wet = 0;
+    for (let d = 0; d < 365; d++) wet += moment(new Date(2026, 0, 1 + d, 12)).drizzle ? 1 : 0;
+    assert.ok(wet > 40 && wet < 110, `drizzle days in a year: ${wet}`);
+    assert.match(scene(SAMPLE, at("2027-01-07"), 1280), /<g class="rain"/, "the 7 January downpour");
+});
+
+test("a still frame has no motion at all (reduced motion, and the drawings)", () => {
+    const svg = scene(SAMPLE, { ...NOON, jan7: true, christmas: true, hour: 22 }, 1280, { still: true });
+    assert.doesNotMatch(svg, /<style|animation|@keyframes/);
+    assert.match(scene(SAMPLE, NOON, 1280), /prefers-reduced-motion:reduce/);
+});
+
+test("the words never state a share, a goal, a countdown or 8 billion; the picture holds no text", () => {
+    for (const f of [SAMPLE, file([]), null]) for (const l of ["en", "km"]) {
+        const s = facts(f, l);
+        assert.doesNotMatch(s, /%|billion|goal|left|remaining|until|countdown|of humanity|ranking|largest|biggest/i, s);
+    }
+    assert.doesNotMatch(scene(SAMPLE, NOON, 1280), /<text/);
+    assert.equal(layout(27, 390).perRow < layout(27, 1280).perRow, true);
+});
+
+test("the page keeps no earlier day's file: no storage of the file anywhere (sabotage: localStorage.setItem of the file → caught)", () => {
+    const page = readFileSync(new URL("../page.js", import.meta.url), "utf8"), lang = readFileSync(new URL("../lang.js", import.meta.url), "utf8");
+    const code = (s) => s.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.doesNotMatch(code(page), /localStorage|sessionStorage|indexedDB|caches\.|document\.cookie/);
+    assert.deepEqual([...code(lang).matchAll(/localStorage\.(?:get|set)Item\("([^"]+)"/g)].map((m) => m[1]).sort(), ["lang", "lang"]);
+});
