@@ -11,7 +11,7 @@
 // how big it is. Motion: the drift; clouds crossing; stars twinkling; the sun shining; the robots' lamps pulsing; the Christmas lights
 // twinkling at random, each light its own, never by tree; the B-Elves hiding and peeking.
 import * as THREE from "three";
-import { world, backdrop, GEMS, LIGHT_R } from "../world.js";
+import { world, backdrop, tonsayAt, GEMS, LIGHT_R } from "../world.js";
 import { EMBLEM, EMBLEM_CENTER, EMBLEM_SIZE, TONSAY } from "../scene.js";
 
 /** The B-Emblem as a flat shape one unit across, centered on its ink (the brand's own path; M, L, C and Z only). */
@@ -36,6 +36,43 @@ const ELEV = 0.5, ZMIN = 0.8, ZMAX = 4;
 
 function rng(seed) { let h = 2166136261; for (const ch of seed) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } h >>>= 0; return () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 2 ** 32; }; }
 const texCircle = (inner, outer) => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, inner); r.addColorStop(1, outer); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
+/** Tonsay™ on the ground (founder 2026-12-01: "one furry Tonsay rabit that appears only during the day"): the brand's fur form, pearl fur,
+ *  three whiskers a side, mute; low-poly like the trees. Faces +x, about 1 unit to the ear tips. No heart is drawn on it. */
+function rabbitModel() {
+    const fur = new THREE.MeshLambertMaterial({ color: "#f4efe4", emissive: "#2e2a24", flatShading: true }), pink = new THREE.MeshLambertMaterial({ color: "#f2b8c6", flatShading: true }), dark = new THREE.MeshBasicMaterial({ color: "#16141c" });
+    const g = new THREE.Group(); g.userData.kind = "tonsayDay";
+    const part = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const p = new THREE.Mesh(geo, mat); p.position.set(x, y, z); p.scale.set(sx, sy, sz); g.add(p); return p; };
+    part(new THREE.IcosahedronGeometry(0.3, 1), fur, 0, 0.3, 0, 1.25, 0.95, 0.95); // body
+    part(new THREE.IcosahedronGeometry(0.22, 1), fur, -0.17, 0.24, 0, 1, 1, 1.2); // haunch
+    part(new THREE.IcosahedronGeometry(0.2, 1), fur, 0.32, 0.56, 0); // head
+    part(new THREE.IcosahedronGeometry(0.09, 0), fur, -0.4, 0.36, 0); // tail
+    for (const sd of [-1, 1]) {
+        const ear = part(new THREE.CapsuleGeometry(0.055, 0.3, 3, 8), fur, 0.25, 0.86, sd * 0.07); ear.rotation.set(sd * 0.18, 0, 0.3);
+        const inner = part(new THREE.CapsuleGeometry(0.03, 0.24, 3, 6), pink, 0.275, 0.86, sd * 0.07); inner.rotation.set(sd * 0.18, 0, 0.3);
+        part(new THREE.SphereGeometry(0.032, 8, 6), dark, 0.44, 0.61, sd * 0.11); // eyes
+        part(new THREE.SphereGeometry(0.06, 8, 6), fur, 0.22, 0.06, sd * 0.1, 1.4, 0.7, 1); // front paws
+    }
+    part(new THREE.SphereGeometry(0.026, 8, 6), pink, 0.51, 0.54, 0); // nose
+    const wh = [];
+    for (const sd of [-1, 1]) for (const dy of [-0.04, 0, 0.04]) wh.push(0.5, 0.53, sd * 0.03, 0.68, 0.53 + dy * 1.6, sd * 0.2);
+    g.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(wh, 3)), new THREE.LineBasicMaterial({ color: "#cfc8bb" })));
+    return g;
+}
+/** A B-Elf™ come down from the moon for a visit (Christmas nights, founder 2026-12-01): the moon's pale head and bistable ears, a ruby coat.
+ *  Faces +x. */
+function elfModel() {
+    const pale = new THREE.MeshLambertMaterial({ color: "#eef1f7", flatShading: true }), ears = new THREE.MeshLambertMaterial({ color: "#dfe4ee", flatShading: true });
+    const coat = new THREE.MeshLambertMaterial({ color: "#c8102e", flatShading: true }), dark = new THREE.MeshBasicMaterial({ color: "#16141c" });
+    const g = new THREE.Group(); g.userData.kind = "elf";
+    const add = (geo, mat, x, y, z) => { const p = new THREE.Mesh(geo, mat); p.position.set(x, y, z); g.add(p); return p; };
+    add(new THREE.ConeGeometry(0.2, 0.45, 8), coat, 0, 0.23, 0);
+    add(new THREE.IcosahedronGeometry(0.16, 1), pale, 0, 0.58, 0);
+    for (const sd of [-1, 1]) { const e = add(new THREE.CapsuleGeometry(0.04, 0.22, 3, 6), ears, 0, 0.8, sd * 0.08); e.rotation.x = sd * 0.35; add(new THREE.SphereGeometry(0.026, 8, 6), dark, 0.14, 0.6, sd * 0.06); }
+    return g;
+}
+const RABBIT_SCALE = 1.6, ELF_SCALE = 1.3;
+const ease = (k) => { const c = Math.min(1, Math.max(0, k)); return c * c * (3 - 2 * c); };
+
 const disposeTree = (o) => o?.traverse((x) => { x.geometry?.dispose?.(); const mm = x.material; (Array.isArray(mm) ? mm : mm ? [mm] : []).forEach((y) => y.dispose?.()); });
 
 /** Draw into `box` (the page's #scene). Returns { resize(top, bottom), update(file, m), zoomBy(f), dispose() }, or null without WebGL. */
@@ -54,7 +91,22 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
     const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 20000), ortho = new THREE.OrthographicCamera(0, 1, 0, -1, -1000, 1000);
     const target = new THREE.Vector3(0, 1.5, 0);
     let file = file0, m = m0, w, s, night, field, scene = null, back = null, front = null, bd = null, tallest = 2, fitFov = 30, dist = 100, Wpx = 1, Hpx = 1, top = bands.top, bottom = bands.bottom;
-    const anim = { bots: [], lights: null, stars: [], tonsay: [], sun: null, elves: [], clouds: [], drops: null }; // what the frame loop moves
+    const anim = { bots: [], lights: null, stars: [], tonsay: [], sun: null, elves: [], clouds: [], drops: null, rabbit: null, beam: null, visits: [], tonsayGroup: null }; // what the frame loop moves
+
+    // ── the beams (founder 2026-12-01): screen-space effects drawn over everything, a column of light, Tonsay's seven gems, a flash ──
+    const fx = new THREE.Scene();
+    const beamTex = (() => { const c = document.createElement("canvas"); c.width = 64; c.height = 2; const x = c.getContext("2d"), gr = x.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, "rgba(255,246,216,0)"); gr.addColorStop(0.5, "rgba(255,246,216,.9)"); gr.addColorStop(1, "rgba(255,246,216,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 2); return new THREE.CanvasTexture(c); })();
+    const v3 = new THREE.Vector3();
+    const scr = (x, y, z) => { v3.set(x, y, z).project(camera); return [((v3.x + 1) / 2) * Wpx, ((1 - v3.y) / 2) * Hpx]; };
+    function beamMesh() { const b = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, opacity: 0 })); fx.add(b); return b; }
+    function setBeam(b, p, q, width, opacity) { const dx = q[0] - p[0], dy = q[1] - p[1]; b.position.set((p[0] + q[0]) / 2, -(p[1] + q[1]) / 2, 0); b.scale.set(width, Math.max(1, Math.hypot(dx, dy)), 1); b.rotation.z = Math.atan2(-dy, dx) - Math.PI / 2; b.material.opacity = Math.max(0, opacity); }
+    function gemMesh(color, r = 5) {
+        const g = new THREE.Group(), halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
+        halo.scale.setScalar(r * 5); g.add(halo, new THREE.Mesh(new THREE.CircleGeometry(r, 16), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, depthTest: false })));
+        g.visible = false; fx.add(g); return g;
+    }
+    const fxDrop = (o) => { if (o) { fx.remove(o); disposeTree(o); } };
+    const starsAt = (mo) => TONSAY.stars.map(([a, b]) => [mo.x + a * mo.r, mo.y + b * mo.r]);
 
     // ── 2. THE FOREST ──
     function buildForest() {
@@ -130,6 +182,80 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
             scene.add(g);
             return { g, lamp, ...b };
         });
+        // Tonsay™ by day: one rabbit, hopping the path and the meadow by the date's plan, there and back again so it never jumps, timed by the
+        // clock so everyone sees it in the same place at the same moment. At night there is none: Tonsay is the seven stars.
+        anim.rabbit = null;
+        if (w.tonsay) {
+            const g = rabbitModel(); scene.add(g);
+            const n = w.tonsay.hops.length, seq = [...Array(n).keys(), ...Array.from({ length: n - 2 }, (_, i) => n - 2 - i)];
+            const pts = w.tonsay.hops.map((_, i) => tonsayAt(w.tonsay, w.tonsay.ring, i)), HOP = 0.45, start = [];
+            let acc = 0;
+            for (const j of seq) { start.push(acc); acc += HOP + w.tonsay.hops[j][2]; }
+            anim.rabbit = { g, pts, seq, start, total: acc, HOP, show: 1 };
+        }
+        // The B-Elves™' visits on Christmas nights: one at a time, down from the moon to the Tree of Humanity's foot, and back up.
+        for (const v of anim.visits) { fxDrop(v.beam); fxDrop(v.spark); }
+        anim.visits = w.elves ? Array.from({ length: w.elves.n }, (_, i) => {
+            const g = elfModel(); g.add(glow(0, 0.55, 0, 1.8, 0.35)); g.scale.setScalar(0.001); scene.add(g); // a faint shimmer, so it shows at night
+            return { g, i, ring: w.elves.ring, landed: false, beam: beamMesh(), spark: gemMesh("#f4f7ff", 4) };
+        }) : [];
+    }
+
+    /** Dawn and dusk (founder 2026-12-01: "make Tonsay beam down from his constellation at dawn, and beam up to form his constellation at
+     *  dusk"): when the sky turns while the page is open (the clock, or the Day / Night switch), the seven gems travel the beam. */
+    function startBeam(dir, moonWas, rabbitWas) {
+        endBeam();
+        const sky = dir === "down" ? (moonWas ? starsAt(moonWas) : null) : bd.moon ? starsAt(bd.moon) : null;
+        if (!sky) return;
+        anim.beam = { dir, t0: performance.now(), dur: 2600, sky, from: dir === "up" ? rabbitWas || [Wpx / 2, Hpx * 0.7] : null, beam: beamMesh(), flash: gemMesh("#fff6d8", 10), gems: sky.map((_, i) => gemMesh(GEMS[i])) };
+        if (dir === "down" && anim.rabbit) anim.rabbit.show = 0;
+        if (dir === "up" && anim.tonsayGroup) anim.tonsayGroup.visible = false;
+    }
+    function endBeam() {
+        const B = anim.beam; if (!B) return;
+        fxDrop(B.beam); fxDrop(B.flash); B.gems.forEach(fxDrop);
+        if (anim.rabbit) anim.rabbit.show = 1;
+        if (anim.tonsayGroup) anim.tonsayGroup.visible = true;
+        anim.beam = null;
+    }
+    function stepBeam(now) {
+        const B = anim.beam, k = (now - B.t0) / B.dur;
+        if (k >= 1) return endBeam();
+        const cx = B.sky.reduce((a, p) => a + p[0], 0) / B.sky.length, cy = B.sky.reduce((a, p) => a + p[1], 0) / B.sky.length;
+        const flash = (p, f) => { B.flash.visible = f > 0.01; B.flash.position.set(p[0], -p[1], 2); B.flash.children[0].material.opacity = f; B.flash.scale.setScalar(1 + f); };
+        if (B.dir === "down") {
+            const R = anim.rabbit, land = R ? scr(R.g.position.x, 0.4, R.g.position.z) : [Wpx / 2, Hpx * 0.7], e = ease(k / 0.75);
+            setBeam(B.beam, [cx, cy], land, 28, 0.85 * Math.sin(Math.PI * Math.min(1, k / 0.95)));
+            B.gems.forEach((g, i) => { const [sx, sy] = B.sky[i]; g.position.set(sx + (land[0] - sx) * e, -(sy + (land[1] - sy) * e), 1); g.visible = k < 0.8; });
+            flash(land, k < 0.7 ? 0 : Math.sin((Math.PI * (k - 0.7)) / 0.3));
+            if (R) R.show = ease((k - 0.75) / 0.25);
+        } else {
+            const p = B.from, e = ease((k - 0.15) / 0.8);
+            setBeam(B.beam, p, [cx, cy], 28, 0.8 * Math.sin(Math.PI * k));
+            B.gems.forEach((g, i) => { const [sx, sy] = B.sky[i]; g.position.set(p[0] + (sx - p[0]) * e, -(p[1] + (sy - p[1]) * e), 1); g.visible = k > 0.08 && k < 0.97; });
+            flash(p, k < 0.3 ? Math.sin((Math.PI * k) / 0.3) : 0);
+            if (anim.tonsayGroup) anim.tonsayGroup.visible = k > 0.93;
+        }
+    }
+    /** Each B-Elf's turn: 30 s, offset by 10 s an elf, so one comes down at a time: 0.9 s down the beam, about 6 s at the tree, 0.9 s up. */
+    function stepVisits(t) {
+        if (!bd || !bd.moon) return;
+        const mo = bd.moon, ks = [-0.45, 0, 0.45];
+        for (const v of anim.visits) {
+            const u = (t + v.i * 10) % 30, rim = [mo.x + ks[v.i] * mo.r, mo.y - 0.1 * mo.r], gp = v.g.position, moonElf = anim.elves[v.i]?.e;
+            // where it lands: the meadow on the side nearest the viewer (the camera's own turn, never the data), chosen as it sets off
+            if (u < 8 && !v.landed) { const a = az + (v.i - 1) * 0.12; gp.set(Math.cos(a) * v.ring, 0, Math.sin(a) * v.ring); v.g.rotation.y = -a; v.landed = true; }
+            if (u >= 8) v.landed = false;
+            const ground = scr(gp.x, 0.45, gp.z);
+            let scale = 0, beam = 0, spark = null, onMoon = true;
+            if (u < 0.9) { const k = u / 0.9, e = ease(k); onMoon = k < 0.15; beam = 0.7 * Math.sin(Math.PI * k); spark = [rim[0] + (ground[0] - rim[0]) * e, rim[1] + (ground[1] - rim[1]) * e]; scale = ease((k - 0.75) / 0.25); gp.y = 0; }
+            else if (u < 7.1) { onMoon = false; scale = 1; gp.y = Math.abs(Math.sin((u - 0.9) * 3.2)) * 0.12; }
+            else if (u < 8) { const k = (u - 7.1) / 0.9, e = ease(k); onMoon = k > 0.9; beam = 0.7 * Math.sin(Math.PI * k); spark = [ground[0] + (rim[0] - ground[0]) * e, ground[1] + (rim[1] - ground[1]) * e]; scale = 1 - ease(k / 0.25); gp.y = 0; }
+            v.g.scale.setScalar(Math.max(0.001, scale) * ELF_SCALE);
+            if (moonElf) moonElf.visible = onMoon;
+            setBeam(v.beam, rim, ground, 14, beam);
+            v.spark.visible = !!spark; if (spark) v.spark.position.set(spark[0], -spark[1], 1);
+        }
     }
 
     // ── 1. BEHIND and 3. IN FRONT, for this screen and its bands ──
@@ -187,7 +313,7 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
             back.add(G);
             anim.sun = { halo, rays, size: bd.sun.r * 6.4 };
         }
-        anim.elves = []; anim.tonsay = [];
+        anim.elves = []; anim.tonsay = []; anim.tonsayGroup = null;
         if (bd.moon) back.add(moonGroup(bd.moon, bd.elves));
         // the clouds (z -60, in front of the stars, the sun and the moon), crossing the sky and coming round again
         anim.clouds = [];
@@ -259,6 +385,8 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
             anim.tonsay.push({ st, g, pace: 0.8 + (i % 3) * 0.35, phase: i * 0.9 });
         });
         G.add(T);
+        anim.tonsayGroup = T;
+        if (anim.beam && anim.beam.dir === "up") T.visible = false; // re-formed by the beam, not before
         G.position.set(mo.x, -mo.y, -200);
         return G;
     }
@@ -412,6 +540,19 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         for (const s of anim.tonsay) { const v = 0.5 + 0.5 * Math.sin(t * s.pace + s.phase); s.st.material.opacity = 0.5 + 0.5 * v; s.g.material.opacity = 0.2 + 0.4 * v; }
         if (anim.sun) { anim.sun.rays.rotation.z = -t * 0.08; anim.sun.halo.scale.setScalar(anim.sun.size * (1 + 0.06 * Math.sin(t * 1.3))); }
         for (const el of anim.elves) { const v = Math.sin(t * el.pace + el.phase), k = v > 0.3 ? 1 : v < -0.3 ? 0 : (v + 0.3) / 0.6; el.e.position.y = el.down + (el.up - el.down) * k; }
+        if (anim.rabbit) {
+            const R = anim.rabbit, tt = (Date.now() / 1000) % R.total;
+            let lo = 0, hi = R.start.length - 1;
+            while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (R.start[mid] <= tt) lo = mid; else hi = mid - 1; }
+            const u = tt - R.start[lo], to = R.pts[R.seq[lo]], from = R.pts[R.seq[(lo - 1 + R.seq.length) % R.seq.length]];
+            let x = to[0], z = to[1], y = Math.max(0, Math.sin((u - R.HOP) * Math.PI * 2 * 1.2)) * 0.02; // at rest, a soft thump at 72 a minute
+            if (u < R.HOP) { const k = u / R.HOP; x = from[0] + (to[0] - from[0]) * k; z = from[1] + (to[1] - from[1]) * k; y = Math.sin(Math.PI * k) * 0.5; }
+            R.g.position.set(x, y, z);
+            if (to[0] !== from[0] || to[1] !== from[1]) R.g.rotation.y = -Math.atan2(to[1] - from[1], to[0] - from[0]);
+            R.g.scale.setScalar(Math.max(0.001, R.show) * RABBIT_SCALE);
+        }
+        if (anim.beam) stepBeam(now);
+        if (anim.visits.length) stepVisits(t);
         for (const c of anim.clouds) { c.g.position.x += c.speed * dt; if (c.g.position.x > Wpx + c.span) c.g.position.x = -c.span; }
         if (anim.drops) {
             const { arr, ys, xs, len, speed } = anim.drops;
@@ -423,6 +564,7 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         renderer.clearDepth();
         renderer.render(scene, camera);
         if (anim.drops) { renderer.clearDepth(); renderer.render(front, ortho); }
+        if (fx.children.length) { renderer.clearDepth(); renderer.render(fx, ortho); }
         if (first) { first = false; onFirstFrame?.(); }
         loop();
     }
@@ -431,11 +573,16 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
 
     return {
         resize(t, b) { top = t; bottom = b; fit(); loop(); },
-        update(f, mm, t = top, b = bottom) { file = f; m = mm; top = t; bottom = b; buildForest(); fit(); loop(); },
+        update(f, mm, t = top, b = bottom) {
+            const was = night, moonWas = bd && bd.moon ? { ...bd.moon } : null, R = anim.rabbit, rabbitWas = R ? scr(R.g.position.x, 0.4, R.g.position.z) : null;
+            file = f; m = mm; top = t; bottom = b; buildForest(); fit();
+            if (was !== night) startBeam(night ? "up" : "down", moonWas, rabbitWas);
+            loop();
+        },
         zoomBy(f) { zoom = Math.min(ZMAX, Math.max(ZMIN, zoom * f)); applyLens(); resumeAt = performance.now() + 4000; loop(); },
         dispose() {
             cancelAnimationFrame(raf); io?.disconnect(); document.removeEventListener("visibilitychange", vis);
-            disposeTree(back); disposeTree(front); disposeTree(scene); glowTex.dispose(); dotTex.dispose(); renderer.dispose(); canvas.remove();
+            disposeTree(back); disposeTree(front); disposeTree(scene); disposeTree(fx); beamTex.dispose(); glowTex.dispose(); dotTex.dispose(); renderer.dispose(); canvas.remove();
         },
     };
 }

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { world, sky, cells, backdrop, crownShape, humanityScale, CROWN, CELL, LIGHT_R, LIGHTS_PER_TREE } from "../world.js";
+import { world, sky, cells, backdrop, crownShape, humanityScale, tonsayHops, tonsayAt, elfRing, TONSAY_BAND, CROWN, CELL, LIGHT_R, LIGHTS_PER_TREE } from "../world.js";
 
 const SAMPLE = JSON.parse(readFileSync(new URL("../forest.sample.json", import.meta.url), "utf8"));
 const NOON = { key: "2026-11-29", hour: 12, jan7: false, christmas: false, drizzle: false };
@@ -133,5 +133,42 @@ test("the Tree of Humanity grows with the published total of families alone (nev
         const on = w.humanity.crowns.some(([cx, cy, cz, r]) => Math.abs(Math.hypot(x - cx, y - cy, z - cz) - r * 0.97) < 0.02);
         const inside = w.humanity.crowns.some(([cx, cy, cz, r]) => Math.hypot(x - cx, y - cy, z - cz) < r * 0.96);
         assert.ok(on && !inside, "a light of the Tree of Humanity off its crowns");
+    }
+});
+
+test("Tonsay by day: one rabbit, by day only, its hops from the date alone (never the data), on the path or the meadow, never among the families or the bushes (sabotage: hops seeded by the file → caught)", () => {
+    const night = { ...NOON, hour: 22 }, none = world(null, NOON), full = world(SAMPLE, NOON);
+    assert.equal(world(SAMPLE, night).tonsay, null, "at night Tonsay is the seven stars");
+    assert.ok(full.tonsay && none.tonsay, "by day, one rabbit with or without families");
+    assert.deepEqual(full.tonsay.hops, none.tonsay.hops, "the same hops whatever the families");
+    assert.deepEqual({ a0: full.tonsay.a0, hops: full.tonsay.hops }, tonsayHops(NOON), "the date's own hops");
+    assert.equal(full.tonsay.a0, none.tonsay.a0, "the same start");
+    assert.notDeepEqual(tonsayHops(NOON), tonsayHops({ ...NOON, key: "2026-11-30" }), "a new walk each day");
+    assert.equal(full.tonsay.ring, full.path, "its ring is the B-Bots' path");
+    for (const w of [full, none]) {
+        const maxBush = Math.max(0, ...w.bushes.map((b) => Math.hypot(b.x, b.z) + b.s)), maxTree = Math.max(0, ...w.trees.map((t) => Math.hypot(t.x, t.z) + t.crown));
+        for (const [, off] of w.tonsay.hops) {
+            const r = w.tonsay.ring + off;
+            assert.ok(off >= TONSAY_BAND[0] && off <= TONSAY_BAND[1], "inside its band");
+            assert.ok(r - 0.5 > Math.max(maxBush, maxTree, w.clearing), `a hop at ${r.toFixed(2)} reaches the bushes or the trees`);
+            assert.ok(r + 0.5 < w.path + 8, "inside the field");
+        }
+    }
+    for (const w of [full, none]) for (let i = 1; i < w.tonsay.hops.length; i++) {
+        const [x0, z0] = tonsayAt(w.tonsay, w.tonsay.ring, i - 1), [x1, z1] = tonsayAt(w.tonsay, w.tonsay.ring, i), d = Math.hypot(x1 - x0, z1 - z0);
+        assert.ok(d > 0.3 && d < 2.4, `hop ${i} is ${d.toFixed(2)} long: a rabbit hops, it does not jump across the forest`);
+    }
+});
+
+test("the B-Elves come down only on Christmas nights, to the meadow outside the path, never among the families or the bushes", () => {
+    const xmas = { ...NOON, hour: 22, christmas: true };
+    assert.equal(world(SAMPLE, { ...NOON, christmas: true }).elves, null, "not by day");
+    assert.equal(world(SAMPLE, { ...NOON, hour: 22 }).elves, null, "not outside the season");
+    for (const f of [SAMPLE, null]) {
+        const w = world(f, xmas), maxBush = Math.max(0, ...w.bushes.map((b) => Math.hypot(b.x, b.z) + b.s)), maxTree = Math.max(0, ...w.trees.map((t) => Math.hypot(t.x, t.z) + t.crown));
+        assert.equal(w.elves.n, 3);
+        assert.equal(w.elves.ring, elfRing(w.path));
+        assert.ok(w.elves.ring - 0.5 > Math.max(maxBush, maxTree, w.path + 0.5), "outside the bushes, the trees and the path's own width");
+        assert.ok(w.elves.ring + 0.5 < w.path + 8, "inside the field");
     }
 });

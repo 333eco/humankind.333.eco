@@ -14,7 +14,14 @@
 //    (rounded down to 10), on a log scale with no top, so it is never a goal or a share; the middle rings it needs are kept free, so it
 //    never touches a family's tree;
 //  · Christmas lights: the same number on every family's tree (never brighter families, 11/29); only the Tree of Humanity's grow with the
-//    total. Each light sits ON its crown (the crown's own geometry, below, is the one the renderer draws) and faces outward.
+//    total. Each light sits ON its crown (the crown's own geometry, below, is the one the renderer draws) and faces outward;
+//  · Tonsay™ by day (founder 2026-12-01: "one furry Tonsay rabit that appears only during the day … children might enjoy trying to find it
+//    and follow where it will hop to next", and "make Tonsay beam down from his constellation at dawn, and beam up to form his
+//    constellation at dusk"): ONE rabbit, by day only (at night Tonsay is the seven stars), hopping on the B-Bots' path and the meadow
+//    beyond the bushes, never among the families: its hops come from the date's seed alone (`tonsayHops`), its ring is the path;
+//  · the B-Elves™ (same day: "B-Elves beam down from the moon during Christmas"): on Christmas nights they come down, one at a time, to
+//    the meadow just outside the path, on the side nearest the viewer (the renderer picks the side from its own camera), and go back up
+//    (`elfRing`); never among the families.
 import { moment, humanityScale, moonX } from "./scene.js";
 
 export { moment };
@@ -125,8 +132,35 @@ export function world(file, m) {
         hl.push([...p, ...n]);
     }
     const humanity = { x: 0, z: 0, scale: hs, crown: hReach, height: hHeight, crowns: hCrowns, trunk: { r0: HUMANITY_TRUNK.r0 * hs, r1: HUMANITY_TRUNK.r1 * hs, h: HUMANITY_TRUNK.h * hs }, lights: hl };
-    return { clearing, path, trees: T, humanity, bushes, bots, sky: sky(m), christmas: m.christmas };
+    const s = sky(m);
+    const tonsay = s.night ? null : { ring: path, ...tonsayHops(m) };
+    const elves = s.elves ? { ring: elfRing(path), n: 3 } : null;
+    return { clearing, path, trees: T, humanity, bushes, bots, sky: s, christmas: m.christmas, tonsay, elves };
 }
+
+/** Tonsay's hops by day, from the date's seed alone (every visitor that day can follow the same rabbit), never the data: a start angle
+ *  and, per hop, [distance along the path so far, offset from the path, rest in seconds]; a walk that now and then turns back. The
+ *  renderer turns a distance into an angle by the path's radius, so a hop is rabbit-sized whatever the forest's size. Offsets keep it
+ *  on the path or out in the meadow, beyond the bushes (which end 3 units inside the path) and inside the field. */
+export const TONSAY_BAND = [-0.4, 3.2];
+export function tonsayHops(m, n = 240) {
+    const r = rng(`tonsay|${m.key}`), hops = [];
+    const a0 = r() * Math.PI * 2;
+    let s = 0, off = 1.2, dir = r() < 0.5 ? -1 : 1;
+    for (let i = 0; i < n; i++) {
+        if (r() < 0.12) dir = -dir;
+        s += dir * (0.7 + r() * 0.9);
+        off = Math.min(TONSAY_BAND[1], Math.max(TONSAY_BAND[0], off + (r() - 0.5) * 1.0));
+        hops.push([s, off, 1.4 + r() * 2.6]);
+    }
+    return { a0, hops };
+}
+/** Hop i's place in the ground plane, for a path of radius R. */
+export const tonsayAt = (plan, R, i) => { const [s, off] = plan.hops[i], a = plan.a0 + s / R, r = R + off; return [Math.cos(a) * r, Math.sin(a) * r]; };
+
+/** Where the B-Elves land: the meadow just outside the B-Bots' path (beyond the bushes, never among the families). ⚠️ First drawn at the
+ *  Tree of Humanity's foot (2026-12-01), where the families' trees hid them from every camera. */
+export const elfRing = (path) => path + 1.2;
 
 /** Everything above the ground. Reads the moment alone. */
 export function sky(m) {

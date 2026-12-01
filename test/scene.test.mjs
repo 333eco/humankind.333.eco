@@ -208,6 +208,24 @@ test("the moon's place: on a desktop at 0.76 of the width (founder 2026-12-01: \
     for (const W of [375, 768, 1023]) assert.ok(moonX(W, 30) > W * 0.8, `${W}: near the right edge`);
 });
 
+test("flat: Tonsay sits in the meadow by day only, one rabbit, its place from the date alone (founder 2026-12-01; sabotage: placed by the file → caught)", () => {
+    for (const [W, H, top, bottom] of SCREENS) {
+        const day = scene(SAMPLE, NOON, W, { H, top, bottom }), none = scene(null, NOON, W, { H, top, bottom }), night = scene(SAMPLE, { ...NOON, hour: 22 }, W, { H, top, bottom });
+        const r = (svg) => svg.match(/<g data-kind="tonsayDay">.*?<\/g>/g) || [];
+        assert.equal(r(day).length, 1, `${W}x${H}: one rabbit by day`);
+        assert.equal(r(night).length, 0, `${W}x${H}: none at night (the seven stars instead)`);
+        const xOf = (g) => [...g.matchAll(/c?x[12]?="([\d.-]+)"/g)].map((m) => m[1]).join(","), bodyY = (g) => Number(g.match(/<ellipse cx="[\d.-]+" cy="([\d.-]+)" rx="11"/)[1]);
+        // across ten dates: one date's two to four gaps can coincide by chance (a sabotage seeded by the file once passed on a single date)
+        for (let d = 1; d <= 10; d++) {
+            const mm = { ...NOON, key: `2026-12-${String(d).padStart(2, "0")}` };
+            assert.equal(xOf(r(scene(SAMPLE, mm, W, { H, top, bottom }))[0]), xOf(r(scene(null, mm, W, { H, top, bottom }))[0]), `${W}x${H} ${mm.key}: the same place along the meadow with or without families`);
+        }
+        for (const [svg, n] of [[day, SAMPLE.trees.length], [none, 0]]) assert.equal(bodyY(r(svg)[0]), layout(n, W, { H, top, bottom }).bots - 2, `${W}x${H}: sitting on the B-Bots' line (which moves down only when the forest needs a taller scene)`);
+        const xs = [...r(day)[0].matchAll(/c?x[12]?="([\d.-]+)"/g)].map((m) => Number(m[1]));
+        assert.ok(Math.min(...xs) > 0 && Math.max(...xs) < W, `${W}x${H}: on the screen`);
+    }
+});
+
 test("every light is the B-Emblem, the same path as the page's wordmark (/build Default 5)", async () => {
     const { EMBLEM } = await import("../scene.js");
     const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");

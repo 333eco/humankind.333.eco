@@ -181,6 +181,8 @@ export function scene(file, m, W, o = {}) {
     // ── the B-Bots™: they tend the ground (a broom by day, a lantern by night), never a tree ──
     const bots = W < 600 ? 3 : 5, bg = [];
     for (let i = 0; i < bots; i++) bg.push(`<g class="walk w${i % 3}" data-kind="bot">${bot((i + 0.5) * (W / bots), L.bots, night)}</g>`);
+    // Tonsay™ by day (founder 2026-12-01): one pearl rabbit, still, sitting between two B-Bots; which gap, from the date alone. At night Tonsay is the seven stars.
+    if (!night) bg.push(rabbitFlat((1 + Math.floor(rng(`tonsay|${m.key}`)() * (bots - 1))) * (W / bots), L.bots + 6));
     out.push(`<g>${bg.join("")}</g>`);
 
     // ── the rain: even over the whole scene, never heavier anywhere; it falls and is gone ──
@@ -289,6 +291,16 @@ function moon(cx, cy, R, christmas) {
     const lines = TONSAY.lines.map(([a, b]) => `<line x1="${f1(P[a][0])}" y1="${f1(P[a][1])}" x2="${f1(P[b][0])}" y2="${f1(P[b][1])}" stroke="#dfe4ff" stroke-width="1.3" opacity=".6"/>`).join("");
     const stars = P.map(([x, y], i) => `<circle class="tw${1 + (i % 4)}" cx="${f1(x)}" cy="${f1(y)}" r="${f1(Math.max(3.2, R * 0.1))}" fill="${GEMS[i]}" style="filter:drop-shadow(0 0 3px ${GEMS[i]})"/>`).join("");
     return `<g><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R * 2.1)}" fill="url(#foh-glow)" opacity=".35" data-kind="moon"/><g data-kind="tonsay">${lines}${stars}</g><g data-kind="elf">${elves}</g><g data-kind="moon">${bowl}</g></g>`;
+}
+
+/** Tonsay™ on the ground, flat: the brand's fur form in a few shapes (pearl fur, pink inner ears, 3|3 whiskers), facing right, sitting at (x, y). */
+function rabbitFlat(x, y) {
+    const fur = "#f4efe4", edge = "#cfc8bb", pink = "#f2b8c6", P = (n) => f1(n);
+    const ear = (dx, rot) => `<ellipse cx="${P(x + dx)}" cy="${P(y - 27)}" rx="2.6" ry="7.5" fill="${fur}" stroke="${edge}" transform="rotate(${rot} ${P(x + dx)} ${P(y - 21)})"/><ellipse cx="${P(x + dx)}" cy="${P(y - 27)}" rx="1.2" ry="5.5" fill="${pink}" transform="rotate(${rot} ${P(x + dx)} ${P(y - 21)})"/>`;
+    const whiskers = [-2, 0, 2].map((d) => `<line x1="${P(x + 13)}" y1="${P(y - 14)}" x2="${P(x + 20)}" y2="${P(y - 14 + d * 1.4)}" stroke="${edge}" stroke-width=".7"/>`).join("");
+    return `<g data-kind="tonsayDay"><circle cx="${P(x - 13)}" cy="${P(y - 9)}" r="3.2" fill="${fur}" stroke="${edge}"/><ellipse cx="${P(x - 3)}" cy="${P(y - 8)}" rx="11" ry="8" fill="${fur}" stroke="${edge}"/>`
+        + ear(5, -14) + ear(9, 6) + `<circle cx="${P(x + 7)}" cy="${P(y - 15)}" r="6.4" fill="${fur}" stroke="${edge}"/>`
+        + `<circle cx="${P(x + 9.5)}" cy="${P(y - 16.5)}" r="1.1" fill="#16141c"/><circle cx="${P(x + 13)}" cy="${P(y - 14)}" r="1" fill="${pink}"/>${whiskers}</g>`;
 }
 
 /** Rain over the whole scene: a uniform grid, jittered, so no part of the forest gets more than another. */
