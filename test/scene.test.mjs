@@ -20,13 +20,13 @@ function trees(svg) {
     });
 }
 
-test("a sample is refused from 7 January 2027 00:00 UTC; a real file is not (sabotage: the sample line removed → caught)", () => {
+test("a sample stays drawable on 7 January 2027 and after (founder 2026-12-01, \"Keep it, Imagined first\"); which mode draws it is the page's (control: the 11/29 date refusal put back → caught)", () => {
     assert.equal(SAMPLE_UNTIL, Date.UTC(2027, 0, 7));
     const f = file([T("10-24", "2")]);
-    assert.ok(usable(f, SAMPLE_UNTIL - 1), "the last instant of 6 January (UTC) still draws it");
-    assert.equal(usable(f, SAMPLE_UNTIL), null, "7 January 00:00 UTC refuses it");
-    assert.ok(usable({ ...f, sample: false }, SAMPLE_UNTIL + 864e5), "a real file draws after that date");
-    // Refused, the page draws only the scene: no tree, no undergrowth, and the words say nothing about families.
+    assert.ok(usable(f), "a sample is a well-formed file on any day");
+    assert.ok(usable({ ...f, sample: false }), "so is a real one");
+    assert.doesNotMatch(readFileSync(new URL("../scene.js", import.meta.url), "utf8"), /file\.sample && nowMs >= SAMPLE_UNTIL/, "the date no longer refuses a sample");
+    // A refused or missing file: the page draws only the scene, no tree, no undergrowth, and the words say nothing about families.
     const svg = scene(null, NOON, 1280);
     assert.equal(trees(svg).length, 0);
     assert.doesNotMatch(facts(null, "en"), /famil/i);

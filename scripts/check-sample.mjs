@@ -1,22 +1,21 @@
 #!/usr/bin/env node
-// The deploy refuses a sample file from 7 January 2027 00:00 UTC (login SPEC §11.5 + §11.7): the FIRST step of the Pages workflow,
-// so nothing is deployed after that date while forest.sample.json still says "sample": true. FOH_NOW (ISO or ms) stands in for the
-// clock in tests only.
+// The deploy refuses an IMAGINED file that is not marked a sample (login SPEC §11.5, as amended 2026-12-01): the FIRST step of the Pages
+// workflow. Since the founder's "Keep it, Imagined first" (2026-12-01) the imagined forest is shipped on every day, 7 January 2027
+// included, and the page draws a file marked "sample" only as Imagined, under its note: so every imagined day must say it is one, or it
+// could be drawn as Real. (Until 2026-12-01 this step refused any sample from 7 January 2027.) Paths may be given for tests.
 import { existsSync, readFileSync } from "node:fs";
-import { SAMPLE_UNTIL } from "../scene.js";
 
-const raw = process.env.FOH_NOW, now = raw ? (/^\d+$/.test(raw) ? Number(raw) : Date.parse(raw)) : Date.now();
-if (!Number.isFinite(now)) { console.error("check-sample: FOH_NOW is not a time"); process.exit(2); }
-// The day's sample AND the imagined history (the timeline's days): every file marked a sample is refused from the date.
+const names = process.argv.slice(2).length ? process.argv.slice(2) : ["forest.sample.json", "forest.history.sample.json"].map((n) => new URL(`../${n}`, import.meta.url).pathname);
 let samples = 0;
-for (const name of ["forest.sample.json", "forest.history.sample.json"]) {
-    const path = new URL(`../${name}`, import.meta.url);
+for (const path of names) {
     if (!existsSync(path)) continue;
     const data = JSON.parse(readFileSync(path, "utf8"));
-    for (const file of Array.isArray(data) ? data : [data]) if (file && file.sample === true) samples++;
-    if (samples && now >= SAMPLE_UNTIL) {
-        console.error(`check-sample: REFUSED. ${name} holds a sample and it is on or after 7 January 2027 (UTC): delete the sample files and point page.js at login.333.eco.`);
-        process.exit(1);
+    for (const file of Array.isArray(data) ? data : [data]) {
+        if (!file || file.sample !== true) {
+            console.error(`check-sample: REFUSED. ${path} holds an imagined day not marked "sample": true; it could be drawn as the real forest.`);
+            process.exit(1);
+        }
+        samples++;
     }
 }
-console.log(`check-sample: ok (${samples ? `${samples} sample file(s), before 7 January 2027` : "no sample"})`);
+console.log(`check-sample: ok (${samples} imagined day(s), each marked a sample)`);

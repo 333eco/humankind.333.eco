@@ -12,10 +12,12 @@ made by running login's own function on made-up links, so the sample can show no
 holds that function or the spec: login's repo is private and holds both. The floors themselves are published in `legal/privacy.md`
 (founder 2026-11-30), a promise they only ever change to protect families more. ⛔ Notes for counsel never go here (the repo is public).
 
-**The sample stops itself.** From 7 January 2027 00:00 UTC the page refuses a file marked `"sample": true` (it draws only the sky and
-the ground) and the deploy refuses to ship one (`scripts/check-sample.mjs`, the first step of `.github/workflows/pages.yml`; Pages
-deploys only through that workflow). At launch: delete `forest.sample.json`, point `DATA_URL` in `page.js` at
-`https://login.333.eco/forest.json`, drop the named-crawler `noindex` lines in `index.html`.
+**Imagined and Real** (founder 2026-11-30, *"show a toggle to switch to made-up data (default is made-up data)"*; 2026-12-01, *"Keep it,
+Imagined first"*, amending the 11/29 rule that the sample stopped itself on 7 January 2027): a switch under the scene, **Imagined first
+on every day**, Real one tap away (`login.333.eco/forest.json`). A file marked `"sample": true` is drawn only as Imagined and always under
+its note; a real file only as Real. The deploy refuses an imagined day that is not marked a sample (`scripts/check-sample.mjs`, the first
+step of `.github/workflows/pages.yml`; Pages deploys only through that workflow). The sample files stay. ⏳ Whether the named-crawler
+`noindex` lines in `index.html` go at launch while Imagined is first is the founder's, still unruled.
 
 **The first screen is the scene** (`.forest-first`, 100svh; ⚠️ never hb.css's own first-screen class, which is centered and padded). The words keep two frosted bands (the title and one line on top, the sample note at the bottom over the undergrowth, never over a tree); `page.js` measures both and the scene fits between them, growing taller than the screen rather than drop or hide a tree. A **Full screen** button shows where the browser allows an element to go full screen (not iPhone Safari).
 

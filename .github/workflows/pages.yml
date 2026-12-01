@@ -1,5 +1,5 @@
 # humankind.333.eco on GitHub Pages, deployed by this workflow and never from the branch, so the sample check is a property of
-# every deploy (login SPEC §11.7): from 7 January 2027 a sample file is refused before anything is uploaded.
+# every deploy (login SPEC §11.5/§11.7, as amended 2026-12-01): an imagined day not marked a sample is refused before anything is uploaded.
 name: pages
 on:
   push:

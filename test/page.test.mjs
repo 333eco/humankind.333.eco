@@ -6,10 +6,10 @@ import { readFileSync } from "node:fs";
 const page = readFileSync(new URL("../page.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
-test("the switch: Imagined by default, Real beside it, and it leaves with the sample on 7 January (sabotage: default Real → caught)", () => {
-    assert.match(page, /let source = offerImagined\(\) \? "imagined" : "real";/, "Imagined first, until the sample is refused");
-    assert.match(page, /const offerImagined = \(\) => Date\.now\(\) < SAMPLE_UNTIL;/, "the same date the page refuses a sample");
-    assert.match(page, /\$\("source"\)\.hidden = !offerImagined\(\);/, "the switch is hidden once there is no imagined forest to offer");
+test("the switch: Imagined first on every day, 7 January included (founder 2026-12-01: \"Keep it, Imagined first\"), Real beside it (sabotage: default Real → caught)", () => {
+    assert.match(page, /let source = "imagined";/, "Imagined first, before and after the real forest's first day");
+    assert.doesNotMatch(page, /\$\("source"\)\.hidden =/, "the switch never leaves");
+    assert.match(page, /for \(const u of sample\.querySelectorAll\("\.until"\)\) u\.hidden = !beforeReal\(\);/, "the note names 7 January only before it");
     const sw = html.match(/<span class="seg ctl-seg" role="group" id="source">(.*?)<\/span>\n/)[1];
     assert.match(sw, /data-source="imagined" aria-pressed="true"/);
     assert.match(sw, /data-source="real" aria-pressed="false"/);
@@ -23,5 +23,5 @@ test("each mode draws only its own kind of file: a sample never as Real, a real 
 
 test("Real before 7 January says when the real forest grows, once, and never counts what is missing", () => {
     assert.match(html, /id="real-note" role="note" hidden><span data-l="en">The real forest grows from 7 January\.<\/span>/);
-    assert.match(page, /realNote\.hidden = !\(source === "real" && !file && offerImagined\(\)\);/);
+    assert.match(page, /realNote\.hidden = !\(source === "real" && !file && beforeReal\(\)\);/);
 });

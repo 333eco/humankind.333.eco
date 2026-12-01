@@ -16,7 +16,8 @@ export const humanityScale = (families) => 1 + 0.35 * Math.log10(1 + Math.max(0,
 /** A B-Emblem light centered at (x, y), w px across. */
 const emblemAt = (x, y, w, attrs) => { const k = w / EMBLEM_SIZE; return `<path ${attrs} d="${EMBLEM}" transform="translate(${f1(x - EMBLEM_CENTER[0] * k)} ${f1(y - EMBLEM_CENTER[1] * k)}) scale(${k.toFixed(4)})"/>`; };
 
-/** From this instant (7 January 2027 00:00 UTC) a sample file is refused: the page draws the scene and nothing about families. */
+/** The real forest's first day, 7 January 2027 00:00 UTC: before it the notes name the date. A sample is drawn on any day, but only as
+ *  Imagined and always under its note (founder 2026-12-01, "Keep it, Imagined first", amending 11/29's refusal from this date; page.js holds which mode draws which file). */
 export const SAMPLE_UNTIL = Date.UTC(2027, 0, 7);
 
 /** Tonsay™'s seven stars and the lines between them, in moon radii from the moon's center (y down): ears, head, back, haunch, paws. Left of
@@ -33,10 +34,10 @@ const COARSE_H = { "2-3": 2.5, "4+": 4.5 };
 /** The seven stream colors, ruby to diamond (brand.333.eco `dist/tokens.json` gems; Tonsay's stars). */
 const GEMS = ["#c8102e", "#e85d04", "#f0b429", "#00a36c", "#0f52ba", "#9966cc", "#f4f7ff"];
 
-/** The file, or null if it may not be drawn: malformed, or a sample at or after SAMPLE_UNTIL. Nothing of an earlier day is kept. */
-export function usable(file, nowMs) {
+/** The file, or null if it may not be drawn: malformed. Nothing of an earlier day is kept. Whether a sample or a real file may be drawn
+ *  is the mode's (page.js: a sample only as Imagined, a real file only as Real), never the date's since 2026-12-01. */
+export function usable(file) {
     if (!file || file.v !== 1 || !Array.isArray(file.trees) || typeof file.sample !== "boolean") return null;
-    if (file.sample && nowMs >= SAMPLE_UNTIL) return null;
     for (const t of file.trees) if (!t || !(t.size in SIZES) || !(t.gen in GENS)) return null;
     for (const k of ["undergrowth", "families", "links"]) if (!Number.isInteger(file[k]) || file[k] < 0) return null;
     return file;

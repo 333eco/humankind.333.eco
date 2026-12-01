@@ -5,10 +5,10 @@ import { scene, usable, moment, facts, SAMPLE_UNTIL } from "./scene.js";
 
 /** Until launch the page reads its own sample and imagined history; at launch, login.333.eco's daily files (login SPEC §11.7). */
 const DATA_URL = "/forest.sample.json", HISTORY_URL = "/forest.history.sample.json", REAL_URL = "https://login.333.eco/forest.json";
-/** Imagined or Real (founder 2026-11-30: "show a toggle to switch to made-up data (default is made-up data)"). ⛔ From 7 January 2027 the
- *  page refuses a sample (§11.5, scene.js `usable`), so the switch leaves with it and the page shows the real forest only. */
-const offerImagined = () => Date.now() < SAMPLE_UNTIL;
-let source = offerImagined() ? "imagined" : "real";
+/** Imagined or Real (founder 2026-11-30: "show a toggle to switch to made-up data (default is made-up data)"), Imagined first on every day,
+ *  7 January included (founder 2026-12-01, "Keep it, Imagined first", amending 11/29's refusal from this date). ⛔ A sample is drawn only as Imagined and always under its note; a real file only as Real. */
+const beforeReal = () => Date.now() < SAMPLE_UNTIL; // until then the notes also name the real forest's first day
+let source = "imagined";
 
 const $ = (id) => document.getElementById(id), root = document.documentElement;
 const box = $("scene"), sample = $("sample"), realNote = $("real-note"), said = $("facts"), card = $("card"), what = $("what"), whatText = $("what-text");
@@ -111,7 +111,8 @@ function words() {
     said.textContent = facts(file, l);
     sample.hidden = !(file && file.sample);
     // the real forest before it grows: the fact once, over an empty clearing (never a count of what is missing)
-    realNote.hidden = !(source === "real" && !file && offerImagined());
+    realNote.hidden = !(source === "real" && !file && beforeReal());
+    for (const u of sample.querySelectorAll(".until")) u.hidden = !beforeReal();
     what.hidden = !picked;
     if (picked) { const t = WHAT[picked.kind][i]; whatText.textContent = typeof t === "function" ? t(picked) : t; }
     card.hidden = sample.hidden && what.hidden && realNote.hidden;
@@ -128,12 +129,11 @@ function paintControls(m) {
     for (const b of document.querySelectorAll("[data-sky]")) b.setAttribute("aria-pressed", String((b.dataset.sky === "night") === night));
     for (const b of document.querySelectorAll("[data-weather]")) b.setAttribute("aria-pressed", String(b.dataset.weather === "drizzle" ? !!m.drizzle : !!m.jan7));
     $("xmas").setAttribute("aria-pressed", String(!!m.christmas));
-    $("source").hidden = !offerImagined();
     for (const b of document.querySelectorAll("[data-source]")) b.setAttribute("aria-pressed", String(b.dataset.source === source));
 }
 for (const b of document.querySelectorAll("[data-source]")) b.addEventListener("click", () => {
     // the note under the scene says what each one is (the sample line, or the real forest's first day), so no card opens: the fact once
-    if (b.dataset.source !== source && offerImagined()) { source = b.dataset.source; stop(); picked = null; load(); }
+    if (b.dataset.source !== source) { source = b.dataset.source; stop(); picked = null; load(); }
 });
 // Day / Night set the page's theme through the footer's own toggle (theme.js keeps it), so the two can never disagree.
 for (const b of document.querySelectorAll("[data-sky]")) b.addEventListener("click", () => document.querySelector(`[data-theme-choice="${b.dataset.sky === "night" ? "dark" : "light"}"]`)?.click());
@@ -174,8 +174,8 @@ async function load() {
     if (want !== source) return; // the viewer switched again while this was loading
     // ⛔ a real file is drawn only if it says it is real; a sample is drawn only as Imagined
     if (today && (want === "real") === !!today.sample) { file = null; words(); draw(true); return; }
-    file = usable(today, Date.now());
-    const list = Array.isArray(history) ? history.map((f) => usable(f, Date.now())) : [];
+    file = usable(today);
+    const list = Array.isArray(history) ? history.map((f) => usable(f)) : [];
     if (file && list.length > 1 && list.every(Boolean)) {
         days = list; dayAt = days.length - 1; file = days[dayAt];
         range.max = String(days.length - 1); range.value = String(dayAt);
