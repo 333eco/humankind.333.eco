@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { scene, usable, moment, facts, layout, SAMPLE_UNTIL } from "../scene.js";
+import { scene, usable, moment, facts, layout, SAMPLE_UNTIL, TONSAY } from "../scene.js";
 
 const file = (trees, extra = {}) => ({ v: 1, day: "2026-11-29", sample: true, trees, undergrowth: 140, families: 170, links: 6070, ...extra });
 const T = (size, gen) => ({ size, gen });
@@ -166,9 +166,28 @@ test("full screen: the sun, the moon and Tonsay's stars stay clear of the words,
         const day = scene(SAMPLE, NOON, W, { H, top, bottom }), night = scene(SAMPLE, { ...NOON, hour: 22, christmas: true }, W, { H, top, bottom });
         const sun = day.match(/<circle cx="[\d.-]+" cy="([\d.-]+)" r="([\d.-]+)" fill="#ffe28a"/);
         assert.ok(Number(sun[1]) - Number(sun[2]) >= top, `${W}x${H}: the sun under the words`);
-        for (const [, cy] of night.matchAll(/<circle cx="[\d.-]+" cy="([\d.-]+)" r="[\d.-]+" fill="#[0-9a-f]{6}" style="filter:drop-shadow/g)) assert.ok(Number(cy) >= top, `${W}x${H}: a star under the words`);
+        const tonsay = [...night.matchAll(/<circle (?:class="[^"]*" )?cx="[\d.-]+" cy="([\d.-]+)" r="[\d.-]+" fill="#[0-9a-f]{6}" style="filter:drop-shadow/g)];
+        assert.equal(tonsay.length, 7, `${W}x${H}: the probe sees all seven of Tonsay's stars`); // a class attribute once hid every star from this test
+        for (const [, cy] of tonsay) assert.ok(Number(cy) >= top, `${W}x${H}: a star under the words`);
         const sky = (svg) => svg.slice(0, svg.indexOf('<path d="M0 ')).replace(/viewBox="[^"]*" width="\d+" height="\d+"|translateY\(\d+px\)/g, "");
         assert.equal(sky(scene(SAMPLE, NOON, W, { H, top, bottom })), sky(scene(null, NOON, W, { H, top, bottom })), `${W}x${H}: sky`);
+    }
+});
+
+test("Tonsay: all seven stars left of the moon, clear of its bowl and behind it, wholly in the sky and on the screen, each twinkling (control: the old place, its paws over the bowl, fails)", () => {
+    const clear = (pts) => pts.every(([a, b]) => a < -1 && (b < 0 || Math.hypot(a, b) > 1.15)); // the bowl is the moon's lower half (y down)
+    assert.equal(clear([[-0.95, -1.75], [-0.45, -1.85], [-0.72, -0.72], [-1.5, -0.3], [-1.38, 0.62], [-0.22, 0.38], [0.48, 0.5]]), false, "control: the old place");
+    assert.ok(clear(TONSAY.stars), "every star left of the moon and clear of its bowl");
+    for (const [W, H, top, bottom] of SCREENS) {
+        const night = scene(SAMPLE, { ...NOON, hour: 22, christmas: true }, W, { H, top, bottom });
+        const ground = Number(night.match(/<path d="M0 ([\d.]+) Q/)[1]);
+        const stars = [...night.match(/<g data-kind="tonsay">(.*?)<\/g>/)[1].matchAll(/<circle class="tw([1-4])" cx="([\d.-]+)" cy="([\d.-]+)" r="([\d.-]+)"/g)].map((m) => m.slice(2).map(Number));
+        assert.equal(stars.length, 7, `${W}x${H}: seven stars, each with a twinkle`);
+        for (const [x, y, r] of stars) {
+            assert.ok(x - r >= 0 && x + r <= W, `${W}x${H}: a star off the screen at x ${x}`);
+            assert.ok(y - r >= top && y + r <= ground - 14, `${W}x${H}: a star outside the sky at y ${y}`);
+        }
+        assert.ok(night.indexOf('<g data-kind="tonsay">') < night.indexOf('<g data-kind="moon">'), `${W}x${H}: drawn behind the moon's bowl`);
     }
 });
 

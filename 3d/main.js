@@ -12,7 +12,7 @@
 // twinkling at random, each light its own, never by tree; the B-Elves hiding and peeking.
 import * as THREE from "three";
 import { world, backdrop, GEMS, LIGHT_R } from "../world.js";
-import { EMBLEM, EMBLEM_CENTER, EMBLEM_SIZE } from "../scene.js";
+import { EMBLEM, EMBLEM_CENTER, EMBLEM_SIZE, TONSAY } from "../scene.js";
 
 /** The B-Emblem as a flat shape one unit across, centered on its ink (the brand's own path; M, L, C and Z only). */
 function emblemShape() {
@@ -54,7 +54,7 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
     const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 20000), ortho = new THREE.OrthographicCamera(0, 1, 0, -1, -1000, 1000);
     const target = new THREE.Vector3(0, 1.5, 0);
     let file = file0, m = m0, w, s, night, field, scene = null, back = null, front = null, bd = null, tallest = 2, fitFov = 30, dist = 100, Wpx = 1, Hpx = 1, top = bands.top, bottom = bands.bottom;
-    const anim = { bots: [], lights: null, stars: [], sun: null, elves: [], clouds: [], drops: null }; // what the frame loop moves
+    const anim = { bots: [], lights: null, stars: [], tonsay: [], sun: null, elves: [], clouds: [], drops: null }; // what the frame loop moves
 
     // ── 2. THE FOREST ──
     function buildForest() {
@@ -187,7 +187,7 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
             back.add(G);
             anim.sun = { halo, rays, size: bd.sun.r * 6.4 };
         }
-        anim.elves = [];
+        anim.elves = []; anim.tonsay = [];
         if (bd.moon) back.add(moonGroup(bd.moon, bd.elves));
         // the clouds (z -60, in front of the stars, the sun and the moon), crossing the sky and coming round again
         anim.clouds = [];
@@ -244,15 +244,19 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         const rim = flat(new THREE.CircleGeometry(R, 40), "#e9d293", 0.3);
         rim.scale.y = 0.16; rim.userData.kind = "moon";
         G.add(rim);
-        const P = [[-0.95, 1.75], [-0.45, 1.85], [-0.72, 0.72], [-1.5, 0.3], [-1.38, -0.62], [-0.22, -0.38], [0.48, -0.5]].map(([a, b]) => new THREE.Vector3(a * R, b * R, 0.4));
+        // Tonsay (scene.js TONSAY): left of the moon and BEHIND it (z below the halo's front, the B-Elves and the bowl), each star twinkling
+        const P = TONSAY.stars.map(([a, b]) => new THREE.Vector3(a * R, -b * R, 0));
         const T = new THREE.Group();
         T.userData.kind = "tonsay";
-        T.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([[0, 2], [1, 2], [2, 3], [3, 4], [4, 5], [2, 5], [5, 6]].flatMap(([a, b]) => [P[a], P[b]])), new THREE.LineBasicMaterial({ color: "#dfe4ff", transparent: true, opacity: 0.6 })));
+        T.position.z = -1;
+        T.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(TONSAY.lines.flatMap(([a, b]) => [P[a], P[b]])), new THREE.LineBasicMaterial({ color: "#dfe4ff", transparent: true, opacity: 0.6 })));
         P.forEach((p, i) => {
-            T.add(glow(p.x, p.y, 0.45, R * 0.5, 0.5));
-            const st = flat(new THREE.CircleGeometry(Math.max(3.2, R * 0.1), 16), GEMS[i], 0.5);
-            st.position.x = p.x; st.position.y = p.y;
+            const g = glow(p.x, p.y, 0.05, R * 0.5, 0.5);
+            T.add(g);
+            const st = new THREE.Mesh(new THREE.CircleGeometry(Math.max(3.2, R * 0.1), 16), new THREE.MeshBasicMaterial({ color: GEMS[i], transparent: true, side: THREE.DoubleSide }));
+            st.position.set(p.x, p.y, 0.1);
             T.add(st);
+            anim.tonsay.push({ st, g, pace: 0.8 + (i % 3) * 0.35, phase: i * 0.9 });
         });
         G.add(T);
         G.position.set(mo.x, -mo.y, -200);
@@ -384,6 +388,7 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
             im.instanceColor.needsUpdate = true;
         }
         for (const st of anim.stars) st.p.material.opacity = 0.5 + 0.45 * (0.5 + 0.5 * Math.sin(t * st.pace + st.phase));
+        for (const s of anim.tonsay) { const v = 0.5 + 0.5 * Math.sin(t * s.pace + s.phase); s.st.material.opacity = 0.5 + 0.5 * v; s.g.material.opacity = 0.2 + 0.4 * v; }
         if (anim.sun) { anim.sun.rays.rotation.z = -t * 0.08; anim.sun.halo.scale.setScalar(anim.sun.size * (1 + 0.06 * Math.sin(t * 1.3))); }
         for (const el of anim.elves) { const v = Math.sin(t * el.pace + el.phase), k = v > 0.3 ? 1 : v < -0.3 ? 0 : (v + 0.3) / 0.6; el.e.position.y = el.down + (el.up - el.down) * k; }
         for (const c of anim.clouds) { c.g.position.x += c.speed * dt; if (c.g.position.x > Wpx + c.span) c.g.position.x = -c.span; }

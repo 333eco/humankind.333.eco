@@ -19,6 +19,14 @@ const emblemAt = (x, y, w, attrs) => { const k = w / EMBLEM_SIZE; return `<path 
 /** From this instant (7 January 2027 00:00 UTC) a sample file is refused: the page draws the scene and nothing about families. */
 export const SAMPLE_UNTIL = Date.UTC(2027, 0, 7);
 
+/** Tonsay™'s seven stars and the lines between them, in moon radii from the moon's center (y down): ears, head, back, haunch, paws. Left of
+ *  the moon and clear of its bowl, drawn behind it, so the whole rabbit shows (founder 2026-11-30: "Move tonsay constellation behind the
+ *  moon and to the left so that it's completely visible"; it hugged the bowl, its paws over it). One list for both renderers. */
+export const TONSAY = {
+    stars: [[-2.55, -1.15], [-2.05, -1.25], [-2.32, -0.12], [-3.1, 0.3], [-2.98, 1.22], [-1.82, 0.98], [-1.12, 1.1]],
+    lines: [[0, 2], [1, 2], [2, 3], [3, 4], [4, 5], [2, 5], [5, 6]],
+};
+
 const SIZES = { "10-24": 0.5, "25-99": 0.64, "10-99": 0.57, "100-999": 0.8, "100+": 0.84, "1000+": 0.94 };
 const GENS = { "2": 2, "3": 3, "4": 4, "5+": 5, "2-3": 0, "4+": 0 }; // 0 = a coarse band: a round crown, no layers to count
 const COARSE_H = { "2-3": 2.5, "4+": 4.5 };
@@ -177,6 +185,7 @@ export function scene(file, m, W, o = {}) {
         + `.walk{animation:foh-walk 26s ease-in-out infinite alternate}.w1{animation-duration:34s}.w2{animation-duration:41s}`
         + `@keyframes foh-walk{to{transform:translateX(70px)}}`
         + `.tw1{animation:foh-tw 3.2s ease-in-out infinite alternate}.tw2{animation:foh-tw 4.6s ease-in-out infinite alternate}`
+        + `.tw3{animation:foh-tw 2.7s ease-in-out infinite alternate}.tw4{animation:foh-tw 3.9s ease-in-out infinite alternate}` // Tonsay's stars too (founder 2026-11-30)
         + `.lt{animation:foh-tw 2.4s ease-in-out infinite alternate}.lt.b{animation-delay:-1.2s}`
         + `@keyframes foh-tw{to{opacity:.35}}`
         + `.rain{animation:foh-rain 1.1s linear infinite}.rain.slow{animation-duration:2.6s}`
@@ -257,11 +266,11 @@ function moon(cx, cy, R, christmas) {
         return `<g transform="rotate(${tilt} ${f1(ex)} ${f1(ey)})"><ellipse cx="${f1(ex - s * 0.45)}" cy="${f1(ey - s * 1.7)}" rx="${f1(s * 0.26)}" ry="${f1(s * 0.95)}" fill="#dfe4ee" transform="rotate(-14 ${f1(ex - s * 0.45)} ${f1(ey - s * 1.7)})"/><ellipse cx="${f1(ex + s * 0.45)}" cy="${f1(ey - s * 1.7)}" rx="${f1(s * 0.26)}" ry="${f1(s * 0.95)}" fill="#dfe4ee" transform="rotate(14 ${f1(ex + s * 0.45)} ${f1(ey - s * 1.7)})"/>`
             + `<circle cx="${f1(ex)}" cy="${f1(ey - s * 0.5)}" r="${f1(s * 0.75)}" fill="#eef1f7"/><circle cx="${f1(ex - s * 0.26)}" cy="${f1(ey - s * 0.35)}" r="${f1(s * 0.13)}" fill="#16141c"/><circle cx="${f1(ex + s * 0.26)}" cy="${f1(ey - s * 0.35)}" r="${f1(s * 0.13)}" fill="#16141c"/></g>`;
     }).join("") : "";
-    // Tonsay's stars: ears above-left, head, back, haunch, and two paws wrapping the bowl. Ruby to diamond.
-    const P = [[-0.95, -1.75], [-0.45, -1.85], [-0.72, -0.72], [-1.5, -0.3], [-1.38, 0.62], [-0.22, 0.38], [0.48, 0.5]].map(([a, b]) => [cx + a * R, cy + b * R]);
-    const lines = [[0, 2], [1, 2], [2, 3], [3, 4], [4, 5], [2, 5], [5, 6]].map(([a, b]) => `<line x1="${f1(P[a][0])}" y1="${f1(P[a][1])}" x2="${f1(P[b][0])}" y2="${f1(P[b][1])}" stroke="#dfe4ff" stroke-width="1.3" opacity=".6"/>`).join("");
-    const stars = P.map(([x, y], i) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(Math.max(3.2, R * 0.1))}" fill="${GEMS[i]}" style="filter:drop-shadow(0 0 3px ${GEMS[i]})"/>`).join("");
-    return `<g><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R * 2.1)}" fill="url(#foh-glow)" opacity=".35" data-kind="moon"/><g data-kind="elf">${elves}</g><g data-kind="moon">${bowl}</g><g data-kind="tonsay">${lines}${stars}</g></g>`;
+    // Tonsay's stars (TONSAY): left of the moon, behind it, each twinkling at its own pace like the sky's. Ruby to diamond.
+    const P = TONSAY.stars.map(([a, b]) => [cx + a * R, cy + b * R]);
+    const lines = TONSAY.lines.map(([a, b]) => `<line x1="${f1(P[a][0])}" y1="${f1(P[a][1])}" x2="${f1(P[b][0])}" y2="${f1(P[b][1])}" stroke="#dfe4ff" stroke-width="1.3" opacity=".6"/>`).join("");
+    const stars = P.map(([x, y], i) => `<circle class="tw${1 + (i % 4)}" cx="${f1(x)}" cy="${f1(y)}" r="${f1(Math.max(3.2, R * 0.1))}" fill="${GEMS[i]}" style="filter:drop-shadow(0 0 3px ${GEMS[i]})"/>`).join("");
+    return `<g><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R * 2.1)}" fill="url(#foh-glow)" opacity=".35" data-kind="moon"/><g data-kind="tonsay">${lines}${stars}</g><g data-kind="elf">${elves}</g><g data-kind="moon">${bowl}</g></g>`;
 }
 
 /** Rain over the whole scene: a uniform grid, jittered, so no part of the forest gets more than another. */
