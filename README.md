@@ -7,7 +7,7 @@ login.333.eco's, byte-identical (pinned by `test/deploy.test.mjs`). `analytics.j
 
 **The data.** The page reads ONE file a day, made by login.333.eco from its kinship layer, with every floor applied there (no tree
 below a floor of people, none until enough families pass it, a size and generation pair drawn only when several trees share it,
-counts rounded down, no id, the order reshuffled daily). Until 7 January 2027 it reads `forest.sample.json`: **invented families**,
+counts rounded down, no id, the order reshuffled daily). Imagined (shown first) reads `forest.sample.json`: **invented families**,
 made by running login's own function on made-up links, so the sample can show no more than the real file will. ⛔ This repo never
 holds that function or the spec: login's repo is private and holds both. The floors themselves are published in `legal/privacy.md`
 (founder 2026-11-30), a promise they only ever change to protect families more. ⛔ Notes for counsel never go here (the repo is public).

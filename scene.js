@@ -16,9 +16,8 @@ export const humanityScale = (families) => 1 + 0.35 * Math.log10(1 + Math.max(0,
 /** A B-Emblem light centered at (x, y), w px across. */
 const emblemAt = (x, y, w, attrs) => { const k = w / EMBLEM_SIZE; return `<path ${attrs} d="${EMBLEM}" transform="translate(${f1(x - EMBLEM_CENTER[0] * k)} ${f1(y - EMBLEM_CENTER[1] * k)}) scale(${k.toFixed(4)})"/>`; };
 
-/** The real forest's first day, 7 January 2027 00:00 UTC: before it the notes name the date. A sample is drawn on any day, but only as
- *  Imagined and always under its note (founder 2026-12-01, "Keep it, Imagined first", amending 11/29's refusal from this date; page.js holds which mode draws which file). */
-export const SAMPLE_UNTIL = Date.UTC(2027, 0, 7);
+// ⛔ No launch date lives here any more (2026-12-01, "Drop the date wording now"): a sample is drawn on any day, but only as Imagined and
+// always under its note; page.js holds which mode draws which file.
 
 /** Where the moon rises (founder 2026-12-01: "fix flat drawing"): near the sky's right edge, so Tonsay (left of it) and the Tree of Humanity
  *  (in the middle) keep apart. By the screen alone, never the data: the sky never knows the forest. world.js's backdrop takes the same x. */

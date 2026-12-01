@@ -1,13 +1,12 @@
 // humankind.333.eco: fetch the day's file, check it may be drawn, draw the scene for this screen and this viewer's moment.
 // ⛔ Nothing is stored: no earlier day's file is kept by the page (a diff of two days would follow a family); the timeline reads the
 // days the server publishes, each its own file, freshly shuffled. The page writes only the language (lang.js) and the theme (theme.js).
-import { scene, usable, moment, facts, SAMPLE_UNTIL } from "./scene.js";
+import { scene, usable, moment, facts } from "./scene.js";
 
 /** Until launch the page reads its own sample and imagined history; at launch, login.333.eco's daily files (login SPEC §11.7). */
 const DATA_URL = "/forest.sample.json", HISTORY_URL = "/forest.history.sample.json", REAL_URL = "https://login.333.eco/forest.json";
-/** Imagined or Real (founder 2026-11-30: "show a toggle to switch to made-up data (default is made-up data)"), Imagined first on every day,
- *  7 January included (founder 2026-12-01, "Keep it, Imagined first", amending 11/29's refusal from this date). ⛔ A sample is drawn only as Imagined and always under its note; a real file only as Real. */
-const beforeReal = () => Date.now() < SAMPLE_UNTIL; // until then the notes also name the real forest's first day
+/** Imagined or Real (founder 2026-11-30: "show a toggle to switch to made-up data (default is made-up data)"), Imagined first on every day
+ *  (founder 2026-12-01, "Keep it, Imagined first", amending 11/29's refusal of the sample from a date). ⛔ A sample is drawn only as Imagined and always under its note; a real file only as Real. */
 let source = "imagined";
 
 const $ = (id) => document.getElementById(id), root = document.documentElement;
@@ -111,8 +110,8 @@ function words() {
     said.textContent = facts(file, l);
     sample.hidden = !(file && file.sample);
     // the real forest before it grows: the fact once, over an empty clearing (never a count of what is missing)
-    realNote.hidden = !(source === "real" && !file && beforeReal());
-    for (const u of sample.querySelectorAll(".until")) u.hidden = !beforeReal();
+    // no date (founder 2026-12-01: "Drop the date wording now" (option 3), "it's being built as we speak"): the real forest grows as relatives confirm, the fact once
+    realNote.hidden = !(source === "real" && !file);
     what.hidden = !picked;
     if (picked) { const t = WHAT[picked.kind][i]; whatText.textContent = typeof t === "function" ? t(picked) : t; }
     card.hidden = sample.hidden && what.hidden && realNote.hidden;

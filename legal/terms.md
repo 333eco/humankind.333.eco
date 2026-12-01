@@ -1,6 +1,6 @@
 # Terms of use
 
-Draft of 30 November 2026.
+Draft of 1 December 2026.
 
 These terms are between you and Nhia Kou LLC, which operates humankind.333.eco. They cover this website, the Forest of Humankind. By using it, you agree to them.
 
@@ -8,7 +8,7 @@ These terms are between you and Nhia Kou LLC, which operates humankind.333.eco. 
 
 The Forest of Humankind draws, as one forest, the families whose relatives have confirmed to one another, in their HeartBank® apps, how they are related. Each tree is a family. Smaller families grow together as the undergrowth. The Tree of Humanity in the middle stands for all the families together and is no one family.
 
-Until 7 January 2027 the families shown are imagined, to show the idea, and the page says so. From then on the forest is drawn from one file a day, published by login.333.eco, that holds counts only.
+The page shows imagined families first, to show the idea, and says so. A switch shows the real forest, drawn from one file a day, published by login.333.eco, that holds counts only.
 
 HeartBank® is a planetary data bank of gratitude. It is not a chartered bank or financial institution; it does not provide banking services, hold deposits, or extend credit. Nothing is paid here: this site draws confirmed family links as a forest and moves no money. Financial services are not provided by HeartBank.
 

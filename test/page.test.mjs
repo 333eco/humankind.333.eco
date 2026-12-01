@@ -9,7 +9,10 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 test("the switch: Imagined first on every day, 7 January included (founder 2026-12-01: \"Keep it, Imagined first\"), Real beside it (sabotage: default Real → caught)", () => {
     assert.match(page, /let source = "imagined";/, "Imagined first, before and after the real forest's first day");
     assert.doesNotMatch(page, /\$\("source"\)\.hidden =/, "the switch never leaves");
-    assert.match(page, /for \(const u of sample\.querySelectorAll\("\.until"\)\) u\.hidden = !beforeReal\(\);/, "the note names 7 January only before it");
+    const notes = [...html.matchAll(/<p class="sample" id="(?:sample|real-note)"[^>]*>.*?<\/p>/g)].map((m) => m[0]).join("");
+    assert.equal(notes.match(/<p class="sample"/g)?.length, 2, "the probe sees both notes");
+    assert.doesNotMatch(notes, /January|មករា/, "no launch date in the notes (founder 2026-12-01: \"Drop the date wording now\"); the calendar's 7 January stays in the explanations");
+    assert.doesNotMatch(page, /beforeReal|SAMPLE_UNTIL/, "and no date in the code that shows them");
     const sw = html.match(/<span class="seg ctl-seg" role="group" id="source">(.*?)<\/span>\n/)[1];
     assert.match(sw, /data-source="imagined" aria-pressed="true"/);
     assert.match(sw, /data-source="real" aria-pressed="false"/);
@@ -21,7 +24,7 @@ test("each mode draws only its own kind of file: a sample never as Real, a real 
     assert.match(page, /REAL_URL = "https:\/\/login\.333\.eco\/forest\.json"/, "Real reads login's published file (login SPEC §11.1)");
 });
 
-test("Real before 7 January says when the real forest grows, once, and never counts what is missing", () => {
-    assert.match(html, /id="real-note" role="note" hidden><span data-l="en">The real forest grows from 7 January\.<\/span>/);
-    assert.match(page, /realNote\.hidden = !\(source === "real" && !file && beforeReal\(\)\);/);
+test("Real with no file yet says how the real forest grows, once, with no date, and never counts what is missing", () => {
+    assert.match(html, /id="real-note" role="note" hidden><span data-l="en">The real forest grows as relatives confirm to one another how they are related\.<\/span>/);
+    assert.match(page, /realNote\.hidden = !\(source === "real" && !file\);/);
 });

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { scene, usable, moment, facts, layout, SAMPLE_UNTIL, TONSAY } from "../scene.js";
+import { scene, usable, moment, facts, layout, TONSAY } from "../scene.js";
 
 const file = (trees, extra = {}) => ({ v: 1, day: "2026-11-29", sample: true, trees, undergrowth: 140, families: 170, links: 6070, ...extra });
 const T = (size, gen) => ({ size, gen });
@@ -21,7 +21,6 @@ function trees(svg) {
 }
 
 test("a sample stays drawable on 7 January 2027 and after (founder 2026-12-01, \"Keep it, Imagined first\"); which mode draws it is the page's (control: the 11/29 date refusal put back → caught)", () => {
-    assert.equal(SAMPLE_UNTIL, Date.UTC(2027, 0, 7));
     const f = file([T("10-24", "2")]);
     assert.ok(usable(f), "a sample is a well-formed file on any day");
     assert.ok(usable({ ...f, sample: false }), "so is a real one");
