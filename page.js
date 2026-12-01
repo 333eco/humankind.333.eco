@@ -1,13 +1,17 @@
 // humankind.333.eco: fetch the day's file, check it may be drawn, draw the scene for this screen and this viewer's moment.
 // ⛔ Nothing is stored: no earlier day's file is kept by the page (a diff of two days would follow a family); the timeline reads the
 // days the server publishes, each its own file, freshly shuffled. The page writes only the language (lang.js) and the theme (theme.js).
-import { scene, usable, moment, facts } from "./scene.js";
+import { scene, usable, moment, facts, SAMPLE_UNTIL } from "./scene.js";
 
 /** Until launch the page reads its own sample and imagined history; at launch, login.333.eco's daily files (login SPEC §11.7). */
-const DATA_URL = "/forest.sample.json", HISTORY_URL = "/forest.history.sample.json";
+const DATA_URL = "/forest.sample.json", HISTORY_URL = "/forest.history.sample.json", REAL_URL = "https://login.333.eco/forest.json";
+/** Imagined or Real (founder 2026-11-30: "show a toggle to switch to made-up data (default is made-up data)"). ⛔ From 7 January 2027 the
+ *  page refuses a sample (§11.5, scene.js `usable`), so the switch leaves with it and the page shows the real forest only. */
+const offerImagined = () => Date.now() < SAMPLE_UNTIL;
+let source = offerImagined() ? "imagined" : "real";
 
 const $ = (id) => document.getElementById(id), root = document.documentElement;
-const box = $("scene"), sample = $("sample"), said = $("facts"), card = $("card"), what = $("what"), whatText = $("what-text");
+const box = $("scene"), sample = $("sample"), realNote = $("real-note"), said = $("facts"), card = $("card"), what = $("what"), whatText = $("what-text");
 const first = $("first"), top = $("first-top"), bot = $("first-bot");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 let file = null, days = [], dayAt = -1, drawnFor = "", picked = null;
@@ -106,9 +110,11 @@ function words() {
     const l = lang(), i = l === "km" ? 1 : 0;
     said.textContent = facts(file, l);
     sample.hidden = !(file && file.sample);
+    // the real forest before it grows: the fact once, over an empty clearing (never a count of what is missing)
+    realNote.hidden = !(source === "real" && !file && offerImagined());
     what.hidden = !picked;
     if (picked) { const t = WHAT[picked.kind][i]; whatText.textContent = typeof t === "function" ? t(picked) : t; }
-    card.hidden = sample.hidden && what.hidden;
+    card.hidden = sample.hidden && what.hidden && realNote.hidden;
     dayLabel();
     draw(false); // the bands change height with the language, the note and the card
 }
@@ -122,7 +128,13 @@ function paintControls(m) {
     for (const b of document.querySelectorAll("[data-sky]")) b.setAttribute("aria-pressed", String((b.dataset.sky === "night") === night));
     for (const b of document.querySelectorAll("[data-weather]")) b.setAttribute("aria-pressed", String(b.dataset.weather === "drizzle" ? !!m.drizzle : !!m.jan7));
     $("xmas").setAttribute("aria-pressed", String(!!m.christmas));
+    $("source").hidden = !offerImagined();
+    for (const b of document.querySelectorAll("[data-source]")) b.setAttribute("aria-pressed", String(b.dataset.source === source));
 }
+for (const b of document.querySelectorAll("[data-source]")) b.addEventListener("click", () => {
+    // the note under the scene says what each one is (the sample line, or the real forest's first day), so no card opens: the fact once
+    if (b.dataset.source !== source && offerImagined()) { source = b.dataset.source; stop(); picked = null; load(); }
+});
 // Day / Night set the page's theme through the footer's own toggle (theme.js keeps it), so the two can never disagree.
 for (const b of document.querySelectorAll("[data-sky]")) b.addEventListener("click", () => document.querySelector(`[data-theme-choice="${b.dataset.sky === "night" ? "dark" : "light"}"]`)?.click());
 new MutationObserver(() => draw(false)).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
@@ -156,7 +168,12 @@ play.addEventListener("click", () => {
 
 async function load() {
     const get = async (url) => { try { const r = await fetch(url, { cache: "no-cache" }); return r.ok ? await r.json() : null; } catch { return null; } };
-    const [today, history] = await Promise.all([get(DATA_URL), get(HISTORY_URL)]);
+    const want = source;
+    days = []; dayAt = -1; $("timeline").hidden = true;
+    const [today, history] = want === "imagined" ? await Promise.all([get(DATA_URL), get(HISTORY_URL)]) : [await get(REAL_URL), null];
+    if (want !== source) return; // the viewer switched again while this was loading
+    // ⛔ a real file is drawn only if it says it is real; a sample is drawn only as Imagined
+    if (today && (want === "real") === !!today.sample) { file = null; words(); draw(true); return; }
     file = usable(today, Date.now());
     const list = Array.isArray(history) ? history.map((f) => usable(f, Date.now())) : [];
     if (file && list.length > 1 && list.every(Boolean)) {

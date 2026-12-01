@@ -49,6 +49,7 @@
 <div class="first-bot" id="first-bot"><div class="wrap">
 <div class="card" id="card" hidden>
 <p class="what" id="what" aria-live="polite" hidden><span id="what-text"></span><button type="button" class="x" id="what-x"><span class="sr" data-l="en">Close</span><span class="sr km" data-l="km">បិទ</span><span aria-hidden="true">×</span></button></p>
+<p class="sample" id="real-note" role="note" hidden><span data-l="en">The real forest grows from 7 January.</span><span data-l="km" class="km">ព្រៃពិតដុះចាប់ពីថ្ងៃទី ៧ មករា។</span></p>
 <p class="sample" id="sample" role="note" hidden><span data-l="en">Imagined families, to show the idea. The real forest grows from 7 January.</span><span data-l="km" class="km">គ្រួសារស្រមៃ ដើម្បីបង្ហាញគំនិត។ ព្រៃពិតនឹងដុះចាប់ពីថ្ងៃទី ៧ មករា។</span></p>
 </div>
 <div class="tl" id="timeline" hidden>
@@ -57,6 +58,7 @@
 <span class="tl-day" id="day-label"></span>
 </div>
 <div class="first-ctl">
+<span class="seg ctl-seg" role="group" id="source"><button type="button" data-source="imagined" aria-pressed="true"><span data-l="en">Imagined</span><span class="km" data-l="km">ស្រមៃ</span></button><button type="button" data-source="real" aria-pressed="false"><span data-l="en">Real</span><span class="km" data-l="km">ពិត</span></button></span>
 <span class="seg ctl-seg" role="group" id="daynight"><button type="button" data-sky="day"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl" data-l="en">Day</span><span class="lbl km" data-l="km">ថ្ងៃ</span></button><button type="button" data-sky="night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg><span class="lbl" data-l="en">Night</span><span class="lbl km" data-l="km">យប់</span></button></span>
 <button type="button" class="pill icon" data-weather="drizzle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 8a3.5 3.5 0 0 1 0 7z" fill="currentColor"/><path d="M9 18l-1 2.5M15 18l-1 2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl" data-l="en">Drizzle</span><span class="lbl km" data-l="km">ភ្លៀងរលឹម</span></button>
 <button type="button" class="pill icon" data-weather="downpour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 6a3.5 3.5 0 0 1 0 7z" fill="currentColor"/><path d="M7 16l-1.5 4M11 16l-1.5 4M15 16l-1.5 4M19 16l-1.5 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl" data-l="en">Downpour</span><span class="lbl km" data-l="km">ភ្លៀងធំ</span></button>
