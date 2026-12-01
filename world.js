@@ -9,9 +9,13 @@
 //    never read the data, and they sit on a dome of a fixed size, so a bigger forest changes nothing above it;
 //  · the rain is even over the whole screen (backdrop(), which is never given the file); the Christmas lights are the same seven on every tree;
 //  · the B-Bots walk a path outside the forest: they tend the ground, never a tree;
-//  · the Tree of Humanity stands in the middle cell (founder 2026-11-30: "A symbolic tree, no family"): it stands for all the families
-//    together, is no one family, and is the same tree over any forest; it never grows with the numbers.
-import { moment } from "./scene.js";
+//  · the Tree of Humanity stands in the middle (founder 2026-11-30: "A symbolic tree, no family", then "make Tree of Humanity get bigger
+//    as more join"): it stands for all the families together and is no one family; it grows with the PUBLISHED total of families only
+//    (rounded down to 10), on a log scale with no top, so it is never a goal or a share; the middle rings it needs are kept free, so it
+//    never touches a family's tree;
+//  · Christmas lights: the same number on every family's tree (never brighter families, 11/29); only the Tree of Humanity's grow with the
+//    total. Each light sits ON its crown (the crown's own geometry, below, is the one the renderer draws) and faces outward.
+import { moment, humanityScale } from "./scene.js";
 
 export { moment };
 /** Crown radius by size band (coarse bands between their two). */
@@ -23,8 +27,44 @@ const COARSE_H = { "2-3": 2.5, "4+": 4.5 };
 export const CELL = 2 * 2.3 + 0.9;
 export const DOME = 400;
 export const LIGHT_R = 0.24;
-/** The Tree of Humanity: one size always (crown + the largest family crown fits inside one cell, so it touches no tree around it). */
-export const HUMANITY = { x: 0, z: 0, crown: 3.1, height: 13 };
+/** Lights on every family's tree: the same number on each. */
+export const LIGHTS_PER_TREE = 12;
+/** The Tree of Humanity at scale 1: its trunk and its crowns ([x, y, z, radius] of each round crown, drawn as an icosahedron). */
+export const HUMANITY_TRUNK = { r0: 0.4, r1: 0.66, h: 4.4 };
+export const HUMANITY_CROWNS = [[0, 6.75, 0, 2.6], [-1.7, 5.75, 0.6, 1.7], [1.6, 5.875, -0.5, 1.8], [0.4, 5.625, 1.7, 1.6], [-0.5, 6.0, -1.7, 1.6], [-0.6, 8.75, 0.3, 1.9], [0.8, 9.25, -0.4, 1.6], [0.1, 11.0, 0.1, 1.3]];
+/** How big the Tree of Humanity is: from the published count of families alone, log-scaled, no top (one formula, in scene.js). */
+export { humanityScale };
+export const humanityLights = (families) => Math.min(200, LIGHTS_PER_TREE + Math.round(12 * Math.log2(1 + Math.max(0, families) / 10)));
+/** A light's radius-on-surface for the octagonal cones the renderer draws (8 sides: a facet's middle is cos(π/8) of its corner). */
+const FACET = Math.cos(Math.PI / 8);
+
+/** A family tree's crown, exactly as drawn: layered cones (one per generation) or, for a coarse band, one round crown. */
+export function crownShape(crown, layers, height) {
+    if (layers) return { tiers: Array.from({ length: layers }, (_, k) => ({ r: crown * (1 - k * 0.14), h: crown * 1.05, cy: 1.1 + k * crown * 0.62 + crown * 0.5 })) };
+    return { round: { r: crown, ry: (height - 1.1) / 2, cy: 1.1 + (height - 1.1) / 2 } };
+}
+/** `n` lights on a crown's surface, each [x, y, z, nx, ny, nz] from the tree's foot, spread round and up the crown; never by family. */
+function lightsOn(shape, n) {
+    const out = [];
+    for (let j = 0; j < n; j++) {
+        let u = [0.18, 0.42, 0.3, 0.55][j % 4];
+        if (shape.tiers) {
+            // below the top tier, the tier above overhangs everything past ~0.55 of its height: lights stay on the part that shows
+            const ti = j % shape.tiers.length, T = shape.tiers[ti];
+            if (ti < shape.tiers.length - 1) u = [0.06, 0.24, 0.14, 0.32][j % 4];
+            const side = ((j * 3) % 8) + 0.5, th = (side / 8) * Math.PI * 2;
+            const rr = T.r * (1 - u) * FACET, y = T.cy - T.h / 2 + u * T.h, dx = Math.sin(th), dz = Math.cos(th);
+            const nl = Math.hypot(T.h, T.r * FACET), nx = (dx * T.h) / nl, ny = (T.r * FACET) / nl, nz = (dz * T.h) / nl;
+            out.push([dx * rr + nx * 0.03, y + ny * 0.03, dz * rr + nz * 0.03, nx, ny, nz]);
+        } else {
+            const R = shape.round, a = (j / n) * Math.PI * 2 + 0.4, v = -0.55 + u * 1.6, cv = Math.sqrt(Math.max(0, 1 - v * v));
+            const x = Math.sin(a) * cv * R.r * 0.97, z = Math.cos(a) * cv * R.r * 0.97, y = R.cy + v * R.ry * 0.97;
+            const nx = Math.sin(a) * cv / R.r, ny = v / R.ry, nz = Math.cos(a) * cv / R.r, nl = Math.hypot(nx, ny, nz);
+            out.push([x, y, z, nx / nl, ny / nl, nz / nl]);
+        }
+    }
+    return out;
+}
 /** The seven stream colors, ruby to diamond (brand.333.eco gems): Tonsay's stars. */
 export const GEMS = ["#c8102e", "#e85d04", "#f0b429", "#00a36c", "#0f52ba", "#9966cc", "#f4f7ff"];
 
@@ -49,19 +89,25 @@ export function cells(n) {
 /** The world for this file and moment. `file` = usable(...) or null (a refused or missing file: the scene, and nothing about families). */
 export function world(file, m) {
     const trees = file ? file.trees : [], day = file ? file.day : "";
+    // The Tree of Humanity, from the published total of families alone; the middle rings it needs are kept free of families.
+    const families = file ? file.families : 0, hs = humanityScale(families);
+    const hCrowns = HUMANITY_CROWNS.map(([x, y, z, rr]) => [x * hs, y * hs, z * hs, rr * hs]);
+    const hReach = Math.max(...hCrowns.map(([x, , z, rr]) => Math.hypot(x, z) + rr)), hHeight = Math.max(...hCrowns.map(([, y, , rr]) => y + rr));
+    const ringMin = (k) => (k === 1 ? CELL : k * CELL * Math.sqrt(3) / 2);
+    let rings = 1; while (ringMin(rings) < hReach + 2.3 + 0.1) rings++;
+    const reserved = 1 + 3 * rings * (rings - 1);
     // Which cell each tree takes: the day's seeded order of the cells, then the file's (already shuffled) order. Never its size.
-    const grid = cells(trees.length + 1).slice(1), r = rng(`cells|${day}|${trees.length}`); // the middle cell is the Tree of Humanity's
+    const grid = cells(trees.length + reserved).slice(reserved), r = rng(`cells|${day}|${trees.length}`);
     const order = grid.map((_, i) => i);
     for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     const rh = rng(`hue|${day}`);
     const T = trees.map((t, i) => {
         const [x, z] = grid[order[i]], crown = CROWN[t.size], layers = LAYERS[t.gen];
         const height = layers ? 1.1 + layers * crown * 0.62 : 1.1 + COARSE_H[t.gen] * crown * 0.62;
-        // seven lights, the same on every tree: around the crown at fixed fractions of its height and radius
-        const lights = Array.from({ length: 7 }, (_, k) => { const a = (k / 7) * Math.PI * 2 + 0.4, f = 0.25 + (k % 3) * 0.22; return [Math.cos(a) * crown * (1 - f * 0.55), 1.1 + (height - 1.1) * f, Math.sin(a) * crown * (1 - f * 0.55)]; });
-        return { x, z, crown, layers, coarse: !layers, height, hue: 105 + Math.round(rh() * 34), lights };
+        const shape = crownShape(crown, layers, height);
+        return { x, z, crown, layers, coarse: !layers, height, hue: 105 + Math.round(rh() * 34), shape, lights: lightsOn(shape, LIGHTS_PER_TREE) };
     });
-    const forestR = Math.max(HUMANITY.crown + 1.2, trees.length ? Math.max(...grid.map(([x, z]) => Math.hypot(x, z))) + CELL / 2 : 0);
+    const forestR = Math.max(hReach + 1.2, trees.length ? Math.max(...grid.map(([x, z]) => Math.hypot(x, z))) + CELL / 2 : 0);
     const clearing = forestR + 1.5;
 
     // The undergrowth: the small families together, in a ring just outside the trees (the same count rule as the flat drawing).
@@ -70,7 +116,15 @@ export function world(file, m) {
     const path = clearing + 4.6;
     const bots = Array.from({ length: 4 }, (_, i) => ({ ring: path, a0: (i / 4) * Math.PI * 2, speed: 0.018 + (i % 2) * 0.006 }));
 
-    const humanity = { ...HUMANITY, lights: Array.from({ length: 7 }, (_, k) => { const a = (k / 7) * Math.PI * 2 + 0.4, f = 0.3 + (k % 3) * 0.2; return [Math.cos(a) * HUMANITY.crown * 0.92, 2.4 + (HUMANITY.height - 2.4) * f, Math.sin(a) * HUMANITY.crown * 0.92]; }) };
+    // Its lights: on the outer faces of its round crowns (never inside another crown), more as more families join.
+    const hl = [], want = humanityLights(families);
+    for (let i = 0; hl.length < want && i < want * 12; i++) {
+        const c = hCrowns[i % hCrowns.length], a = i * 2.39996, v = -0.35 + ((i * 0.618) % 1) * 1.25, cv = Math.sqrt(Math.max(0, 1 - v * v));
+        const n = [Math.sin(a) * cv, v, Math.cos(a) * cv], p = [c[0] + n[0] * c[3] * 0.97, c[1] + n[1] * c[3] * 0.97, c[2] + n[2] * c[3] * 0.97];
+        if (hCrowns.some((o) => o !== c && Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) < o[3] * 0.98)) continue;
+        hl.push([...p, ...n]);
+    }
+    const humanity = { x: 0, z: 0, scale: hs, crown: hReach, height: hHeight, crowns: hCrowns, trunk: { r0: HUMANITY_TRUNK.r0 * hs, r1: HUMANITY_TRUNK.r1 * hs, h: HUMANITY_TRUNK.h * hs }, lights: hl };
     return { clearing, path, trees: T, humanity, bushes, bots, sky: sky(m), christmas: m.christmas };
 }
 

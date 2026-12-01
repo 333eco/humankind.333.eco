@@ -83,9 +83,9 @@ const GENS = { "2": ["2 generations", "២ ជំនាន់"], "3": ["3 genera
 const WHAT = {
     tree: [(d) => `A family. Its relatives have confirmed to one another how they are related. Its width shows how many they are (${PEOPLE[d.size]?.[0] ?? ""}), its layers how many generations (${GENS[d.gen]?.[0] ?? ""}).`,
         (d) => `គ្រួសារមួយ។ សាច់ញាតិបានបញ្ជាក់ទៅគ្នាទៅវិញទៅមកថា ពួកគេទាក់ទងគ្នាយ៉ាងដូចម្តេច។ ទំហំរបស់វាបង្ហាញចំនួនមនុស្ស (${PEOPLE[d.size]?.[1] ?? ""}) ហើយស្រទាប់របស់វាបង្ហាញចំនួនជំនាន់ (${GENS[d.gen]?.[1] ?? ""})។`],
-    humanity: ["The Tree of Humanity. It is no one family: it stands for all the families here together, one human family. It is always the same tree.", "ដើមឈើនៃមនុស្សជាតិ។ វាមិនមែនជាគ្រួសារណាមួយទេ៖ វាតំណាងឱ្យគ្រួសារទាំងអស់នៅទីនេះរួមគ្នា ជាគ្រួសារមនុស្សតែមួយ។ វាជាដើមឈើដដែលជានិច្ច។"],
+    humanity: ["The Tree of Humanity. It is no one family: it stands for all the families here together, one human family. It grows as more families join.", "ដើមឈើនៃមនុស្សជាតិ។ វាមិនមែនជាគ្រួសារណាមួយទេ៖ វាតំណាងឱ្យគ្រួសារទាំងអស់នៅទីនេះរួមគ្នា ជាគ្រួសារមនុស្សតែមួយ។ វាធំឡើង នៅពេលគ្រួសារកាន់តែច្រើនចូលរួម។"],
     undergrowth: ["The undergrowth: families still too small to be a tree of their own, growing here together.", "គុម្ពោតព្រៃ៖ គ្រួសារដែលនៅតូចពេកដើម្បីក្លាយជាដើមឈើផ្ទាល់ខ្លួន ដុះនៅទីនេះជាមួយគ្នា។"],
-    lights: ["Christmas lights, from 1 December to 7 January: the same seven on every tree, each twinkling at its own pace.", "ភ្លើងបុណ្យណូអែល ពីថ្ងៃទី ១ ធ្នូ ដល់ថ្ងៃទី ៧ មករា៖ ភ្លើងប្រាំពីរដូចគ្នានៅលើដើមឈើនីមួយៗ ហើយនីមួយៗភ្លឹបភ្លែតតាមចង្វាក់ផ្ទាល់ខ្លួន។"],
+    lights: ["Christmas lights, from 1 December to 7 January: B-Emblems, the same number on every family's tree, each twinkling at its own pace. Only the Tree of Humanity's grow, as more families join.", "ភ្លើងបុណ្យណូអែល ពីថ្ងៃទី ១ ធ្នូ ដល់ថ្ងៃទី ៧ មករា៖ ជារូប B-Emblem ចំនួនដូចគ្នានៅលើដើមឈើគ្រួសារនីមួយៗ ហើយនីមួយៗភ្លឹបភ្លែតតាមចង្វាក់ផ្ទាល់ខ្លួន។ មានតែភ្លើងនៃដើមឈើនៃមនុស្សជាតិប៉ុណ្ណោះដែលកើនឡើង នៅពេលគ្រួសារកាន់តែច្រើនចូលរួម។"],
     bot: ["A B-Bot™, one of the little caretakers. It sweeps the path by day and carries a lamp by night. It never plants or changes a tree: only relatives confirming their links do that.", "B-Bot™ ជាអ្នកថែទាំតូចម្នាក់។ វាបោសផ្លូវនៅពេលថ្ងៃ ហើយកាន់ចង្កៀងនៅពេលយប់។ វាមិនដែលដាំ ឬផ្លាស់ប្តូរដើមឈើទេ៖ មានតែសាច់ញាតិដែលបញ្ជាក់ទំនាក់ទំនងរបស់ខ្លួនប៉ុណ្ណោះដែលធ្វើបាន។"],
     moon: ["The moon, a bowl held up by Tonsay™. It comes out at night by your own clock.", "ព្រះចន្ទ ជាចានដែល Tonsay™ កាន់។ វាលេចឡើងនៅពេលយប់ តាមនាឡិការបស់អ្នក។"],
     tonsay: ["Tonsay™, the rabbit in the stars, holding the moon. Seven stars, one for each way a thank-you can be given.", "Tonsay™ ទន្សាយក្នុងផ្កាយ កាន់ព្រះចន្ទ។ ផ្កាយប្រាំពីរ មួយសម្រាប់របៀបនីមួយៗនៃការអរគុណ។"],
@@ -96,6 +96,10 @@ const WHAT = {
     sky: ["The sky follows your clock and the calendar, never the families.", "មេឃដើរតាមនាឡិការបស់អ្នក និងប្រតិទិន មិនដែលតាមគ្រួសារទេ។"],
     clearing: ["The clearing where the families grow. Every tree has room of its own, and none is placed by its size.", "វាលចំហដែលគ្រួសារដុះលូតលាស់។ ដើមឈើនីមួយៗមានកន្លែងផ្ទាល់ខ្លួន ហើយគ្មានដើមណាត្រូវបានដាក់តាមទំហំរបស់វាទេ។"],
     path: ["The path the B-Bots™ walk around the forest.", "ផ្លូវដែល B-Bots™ ដើរជុំវិញព្រៃ។"],
+    // the buttons explain themselves too (founder 2026-11-30)
+    drizzle: ["Drizzle: on about one day in five, chosen by the calendar, a light rain falls evenly over the whole forest. This button shows it any day.", "ភ្លៀងរលឹម៖ ប្រហែលមួយថ្ងៃក្នុងប្រាំថ្ងៃ តាមប្រតិទិន ភ្លៀងស្រាលធ្លាក់ស្មើៗលើព្រៃទាំងមូល។ ប៊ូតុងនេះបង្ហាញវានៅថ្ងៃណាក៏បាន។"],
+    downpour: ["The downpour: every 7 January the clouds empty at once, raining evenly over the whole forest. This button shows it any day.", "ភ្លៀងធំ៖ រៀងរាល់ថ្ងៃទី ៧ មករា ពពកបង្អុរភ្លៀងទាំងអស់ក្នុងពេលតែមួយ ធ្លាក់ស្មើៗលើព្រៃទាំងមូល។ ប៊ូតុងនេះបង្ហាញវានៅថ្ងៃណាក៏បាន។"],
+    christmas: ["The Christmas season, 1 December to 7 January: the same lights on every family's tree, B-Emblems that twinkle, and at night the B-Elves™ peek over the moon. The Tree of Humanity's lights grow as more families join.", "រដូវបុណ្យណូអែល ពីថ្ងៃទី ១ ធ្នូ ដល់ថ្ងៃទី ៧ មករា៖ ភ្លើងដូចគ្នានៅលើដើមឈើគ្រួសារនីមួយៗ ជារូប B-Emblem ដែលភ្លឹបភ្លែត ហើយនៅពេលយប់ B-Elves™ លួចមើលពីលើព្រះចន្ទ។ ភ្លើងនៃដើមឈើនៃមនុស្សជាតិកើនឡើង នៅពេលគ្រួសារកាន់តែច្រើនចូលរួម។"],
 };
 function show(info) { picked = info && WHAT[info.kind] ? info : null; words(); }
 function words() {
@@ -122,8 +126,8 @@ function paintControls(m) {
 // Day / Night set the page's theme through the footer's own toggle (theme.js keeps it), so the two can never disagree.
 for (const b of document.querySelectorAll("[data-sky]")) b.addEventListener("click", () => document.querySelector(`[data-theme-choice="${b.dataset.sky === "night" ? "dark" : "light"}"]`)?.click());
 new MutationObserver(() => draw(false)).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-for (const b of document.querySelectorAll("[data-weather]")) b.addEventListener("click", () => { choice.weather = b.getAttribute("aria-pressed") === "true" ? "clear" : b.dataset.weather; draw(false); });
-$("xmas").addEventListener("click", (e) => { choice.christmas = e.currentTarget.getAttribute("aria-pressed") !== "true"; draw(false); });
+for (const b of document.querySelectorAll("[data-weather]")) b.addEventListener("click", () => { choice.weather = b.getAttribute("aria-pressed") === "true" ? "clear" : b.dataset.weather; show({ kind: b.dataset.weather }); });
+$("xmas").addEventListener("click", (e) => { choice.christmas = e.currentTarget.getAttribute("aria-pressed") !== "true"; show({ kind: "christmas" }); });
 $("zoom-in").addEventListener("click", () => three?.api.zoomBy(1.25));
 $("zoom-out").addEventListener("click", () => three?.api.zoomBy(0.8));
 

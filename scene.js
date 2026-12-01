@@ -6,6 +6,16 @@
 // What it will not draw, whatever the file says: a person, a name, a number, a map, a ranking (trees take their place from the
 // file's shuffled order, never their size), a countdown, a goal, a share of anything, a shrinking tree, a pond or a puddle. (sig-ok: a negation in a comment, never rendered)
 
+/** The B-Emblem, the brand's bistable heart (brand.333.eco emblem.path.txt; the same path as the page's wordmark, a test holds them
+ *  equal). Every heart drawn here is this mark (/build Default 5): the Christmas lights are B-Emblems. Its ink box in the 24 × 24 frame is
+ *  centered at (12.72, 11.28) and 18 wide (brand.json mark.geometry). */
+export const EMBLEM = "M3.9743 20.0257L3.8824 18.0670C3.5430 11.1232 3.3167 6.5411 5.9896 3.8683C8.1675 1.6904 11.5899 1.6904 13.7678 3.8683C14.9981 5.0986 15.6062 6.8523 15.4719 8.5281C17.1477 8.3938 18.9014 9.0019 20.1317 10.2322C22.3096 12.4101 22.3096 15.8325 20.1317 18.0104C17.4589 20.6833 12.8768 20.4570 5.9260 20.1247L3.9743 20.0257Z";
+export const EMBLEM_CENTER = [12.72, 11.28], EMBLEM_SIZE = 18;
+/** The Tree of Humanity's size, from the published count of families alone: log-scaled, no top (founder 2026-11-30). */
+export const humanityScale = (families) => 1 + 0.35 * Math.log10(1 + Math.max(0, families) / 10);
+/** A B-Emblem light centered at (x, y), w px across. */
+const emblemAt = (x, y, w, attrs) => { const k = w / EMBLEM_SIZE; return `<path ${attrs} d="${EMBLEM}" transform="translate(${f1(x - EMBLEM_CENTER[0] * k)} ${f1(y - EMBLEM_CENTER[1] * k)}) scale(${k.toFixed(4)})"/>`; };
+
 /** From this instant (7 January 2027 00:00 UTC) a sample file is refused: the page draws the scene and nothing about families. */
 export const SAMPLE_UNTIL = Date.UTC(2027, 0, 7);
 
@@ -121,7 +131,8 @@ export function scene(file, m, W, o = {}) {
     out.push(`<path d="M0 ${horizon + 14} Q ${W * 0.25} ${horizon - 6} ${W * 0.5} ${horizon + 6} T ${W} ${horizon + 2} V ${H} H 0 Z" data-kind="clearing" fill="url(#${id("ground")})"/>`);
 
     // ── the Tree of Humanity (founder 2026-11-30): in the middle, behind the families' rows; no family, the same over any forest ──
-    out.push(humanityTree(W / 2, L.forestTop + Math.min(L.rowH, 90) * 0.55, Math.min(W * 0.3, 250), night, m.christmas));
+    const hs = humanityScale(file ? file.families : 0);
+    out.push(humanityTree(W / 2, L.forestTop + Math.min(L.rowH, 90) * 0.55, Math.min(W * 0.55, Math.min(W * 0.3, 250) * hs), night, m.christmas, Math.min(40, 7 + Math.round(7 * Math.log2(1 + (file ? file.families : 0) / 10)))));
 
     // ── the forest: each tree in its own room, rows staggered, order from the file (never size) ──
     const rt = rng(`trees|${file ? file.day : ""}`);
@@ -175,12 +186,16 @@ export function scene(file, m, W, o = {}) {
 }
 
 /** The Tree of Humanity: a broad, many-crowned tree that stands for all the families together. Its size never reads the data. */
-function humanityTree(cx, base, w, night, lights) {
+function humanityTree(cx, base, w, night, lights, nLights = 7) {
     const h = w * 0.95, trunk = night ? "#4a3626" : "#7a5638", c1 = night ? "#2f5a3c" : "#4f8f4a", c2 = night ? "#3a6b47" : "#64a85a", c3 = night ? "#447a52" : "#7cbd6a";
     const blobs = [[0, 0.62, 0.5, 0.3, c1], [-0.3, 0.55, 0.3, 0.22, c1], [0.32, 0.56, 0.3, 0.22, c1], [-0.16, 0.74, 0.3, 0.2, c2], [0.18, 0.76, 0.28, 0.2, c2], [0, 0.86, 0.26, 0.16, c3]];
     let g = `<path d="M${f1(cx - w * 0.07)} ${f1(base)} C ${f1(cx - w * 0.05)} ${f1(base - h * 0.3)}, ${f1(cx - w * 0.03)} ${f1(base - h * 0.45)}, ${f1(cx)} ${f1(base - h * 0.55)} C ${f1(cx + w * 0.03)} ${f1(base - h * 0.45)}, ${f1(cx + w * 0.05)} ${f1(base - h * 0.3)}, ${f1(cx + w * 0.07)} ${f1(base)} Z" fill="${trunk}"/>`;
     for (const [dx, dy, rx, ry, c] of blobs) g += `<ellipse cx="${f1(cx + dx * w)}" cy="${f1(base - dy * h)}" rx="${f1(rx * w)}" ry="${f1(ry * h)}" fill="${c}"/>`;
-    if (lights) g += [[-0.3, 0.55], [0.3, 0.56], [-0.12, 0.72], [0.16, 0.74], [0, 0.88], [-0.05, 0.6], [0.12, 0.62]].map(([dx, dy], k) => `<circle class="lt${k % 2 ? " b" : ""}" cx="${f1(cx + dx * w)}" cy="${f1(base - dy * h)}" r="2.4" fill="${["#ffd27a", "#ff8a8a", "#9fd3ff", "#ffe9a8"][k % 4]}"/>`).join("");
+    // its lights: more as more families join, on its crowns (each blob's ellipse), B-Emblems like every light
+    if (lights) for (let k = 0; k < nLights; k++) {
+        const [dx, dy, rx, ry] = blobs[k % blobs.length], a = k * 2.39996, f = 0.35 + ((k * 0.618) % 1) * 0.55;
+        g += emblemAt(cx + (dx + Math.cos(a) * rx * f) * w, base - (dy + Math.sin(a) * ry * f) * h, 6, `class="lt${k % 2 ? " b" : ""}" fill="${["#ffd27a", "#ff8a8a", "#9fd3ff", "#ffe9a8"][k % 4]}"`);
+    }
     return `<g class="humanity" data-kind="humanity">${g}</g>`;
 }
 
@@ -211,7 +226,7 @@ function tree(cx, base, room, t, rt, night, lights, still, i) {
     if (lights) {
         const pick = spots.length >= 7 ? spots.slice(0, 7) : spots.concat(spots.map(([x, y]) => [x + w * 0.12, y + th * 0.12])).slice(0, 7);
         while (pick.length < 7) pick.push([cx + (pick.length - 3) * w * 0.08, base - trunkH - th * 0.2]);
-        pick.forEach(([x, y], k) => g.push(`<circle class="lt${k % 2 ? " b" : ""}" cx="${f1(x)}" cy="${f1(y)}" r="2.4" fill="${["#ffd27a", "#ff8a8a", "#9fd3ff", "#ffe9a8"][k % 4]}"${night ? ` style="filter:drop-shadow(0 0 3px #ffd27a)"` : ""}/>`));
+        pick.forEach(([x, y], k) => g.push(emblemAt(x, y, 5.5, `class="lt${k % 2 ? " b" : ""}" fill="${["#ffd27a", "#ff8a8a", "#9fd3ff", "#ffe9a8"][k % 4]}"${night ? ` style="filter:drop-shadow(0 0 3px #ffd27a)"` : ""}`)));
     }
     return `<g class="tree" data-kind="tree" data-size="${t.size}" data-gen="${t.gen}">${g.join("")}</g>`;
 }

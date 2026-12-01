@@ -12,6 +12,21 @@
 // twinkling at random, each light its own, never by tree; the B-Elves hiding and peeking.
 import * as THREE from "three";
 import { world, backdrop, GEMS, LIGHT_R } from "../world.js";
+import { EMBLEM, EMBLEM_CENTER, EMBLEM_SIZE } from "../scene.js";
+
+/** The B-Emblem as a flat shape one unit across, centered on its ink (the brand's own path; M, L, C and Z only). */
+function emblemShape() {
+    const sh = new THREE.Shape(), tok = EMBLEM.match(/[MLCZ]|-?\d*\.?\d+/g), [cx, cy] = EMBLEM_CENTER, P = () => { const x = Number(tok[i++]), y = Number(tok[i++]); return [(x - cx) / EMBLEM_SIZE, -(y - cy) / EMBLEM_SIZE]; };
+    let i = 0, cmd = "";
+    while (i < tok.length) {
+        if (/[MLCZ]/.test(tok[i])) cmd = tok[i++];
+        if (cmd === "M") sh.moveTo(...P());
+        else if (cmd === "L") sh.lineTo(...P());
+        else if (cmd === "C") { const a = P(), b = P(), c = P(); sh.bezierCurveTo(...a, ...b, ...c); }
+        else if (cmd === "Z") { sh.closePath(); }
+    }
+    return sh;
+}
 
 const SKY = { night: ["#0b1030", "#2d2f5e"], dawn: ["#7fa8e0", "#ffd9a8"], dusk: ["#5e7fc4", "#f6c48e"], day: ["#5d9be0", "#d8ecfb"] };
 const FIELD = { night: "#173226", day: "#6aa85c" };
@@ -59,32 +74,32 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         const lit = night ? 0.8 : 1, trunkM = new THREE.MeshLambertMaterial({ color: night ? "#3d2d22" : "#6b4a33" });
         const leaf = new Map(), mat = (hue, k) => { const id = `${hue}|${k}`; if (!leaf.has(id)) leaf.set(id, new THREE.MeshLambertMaterial({ color: new THREE.Color().setHSL(hue / 360, (42 + k * 6) / 100, ((30 + k * 7) * lit) / 100), flatShading: true })); return leaf.get(id); };
         const geo = new Map(), cached = (id, make) => { if (!geo.has(id)) geo.set(id, make()); return geo.get(id); };
-        tallest = w.humanity.height + 1;
+        tallest = 2;
         for (const t of w.trees) {
             const g = new THREE.Group(); g.userData = { kind: "tree", size: t.size, gen: t.gen };
             const trunk = new THREE.Mesh(cached(`trunk${t.crown}`, () => new THREE.CylinderGeometry(0.12 + t.crown * 0.05, 0.16 + t.crown * 0.06, 1.2, 7)), trunkM); trunk.position.y = 0.6; g.add(trunk);
-            if (t.layers) for (let k = 0; k < t.layers; k++) { const r = t.crown * (1 - k * 0.14), cone = new THREE.Mesh(cached(`cone${r.toFixed(3)}|${t.crown}`, () => new THREE.ConeGeometry(r, t.crown * 1.05, 8)), mat(t.hue, k)); cone.position.y = 1.1 + k * t.crown * 0.62 + t.crown * 0.5; g.add(cone); }
-            else { const c = new THREE.Mesh(cached(`ico${t.crown}`, () => new THREE.IcosahedronGeometry(t.crown, 1)), mat(t.hue, 1)); c.position.y = 1.1 + (t.height - 1.1) / 2; c.scale.y = (t.height - 1.1) / (2 * t.crown); g.add(c); }
+            // the crown exactly as world.js describes it (its lights are placed on this same shape)
+            if (t.shape.tiers) t.shape.tiers.forEach((T, k) => { const cone = new THREE.Mesh(cached(`cone${T.r.toFixed(3)}|${T.h.toFixed(3)}`, () => new THREE.ConeGeometry(T.r, T.h, 8)), mat(t.hue, k)); cone.position.y = T.cy; g.add(cone); });
+            else { const R = t.shape.round, c = new THREE.Mesh(cached(`ico${R.r}`, () => new THREE.IcosahedronGeometry(R.r, 1)), mat(t.hue, 1)); c.position.y = R.cy; c.scale.y = R.ry / R.r; g.add(c); }
             tallest = Math.max(tallest, t.height + t.crown * 0.6);
             g.position.set(t.x, 0, t.z); scene.add(g);
         }
         // The Tree of Humanity: a broad, many-crowned tree of a warmer green; the same tree over any forest.
         {
             const g = new THREE.Group(); g.userData = { kind: "humanity" };
-            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.66, 4.4, 9), trunkM); trunk.position.y = 2.2; g.add(trunk);
+            const H = w.humanity, trunk = new THREE.Mesh(new THREE.CylinderGeometry(H.trunk.r0, H.trunk.r1, H.trunk.h, 9), trunkM); trunk.position.y = H.trunk.h / 2; g.add(trunk);
             const warm = (k) => new THREE.MeshLambertMaterial({ color: new THREE.Color().setHSL((96 + k * 6) / 360, 0.5, ((34 + k * 7) * lit) / 100), flatShading: true });
-            for (const [x, y, z, r, k] of [[0, 5.4, 0, 2.6, 0], [-1.7, 4.6, 0.6, 1.7, 0], [1.6, 4.7, -0.5, 1.8, 0], [0.4, 4.5, 1.7, 1.6, 1], [-0.5, 4.8, -1.7, 1.6, 1], [-0.6, 7.0, 0.3, 1.9, 2], [0.8, 7.4, -0.4, 1.6, 2], [0.1, 8.8, 0.1, 1.3, 3]]) {
-                const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), warm(k)); c.position.set(x, y * 1.25, z); g.add(c);
-            }
+            H.crowns.forEach(([x, y, z, r], i) => { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), warm([0, 0, 0, 1, 1, 2, 2, 3][i] ?? 1)); c.position.set(x, y, z); g.add(c); });
             scene.add(g);
         }
         // Christmas: seven lights on every tree (the Tree of Humanity too), one size; each twinkles at its own random pace, never by tree.
         anim.lights = null;
         if (w.christmas) {
-            const list = w.trees.flatMap((t) => t.lights.map((l, k) => [t.x + l[0], l[1], t.z + l[2], k])).concat(w.humanity.lights.map((l, k) => [l[0], l[1], l[2], k]));
-            const im = new THREE.InstancedMesh(new THREE.SphereGeometry(LIGHT_R, 8, 6), new THREE.MeshBasicMaterial(), list.length), mtx = new THREE.Matrix4(), r = rng(`lights|${list.length}`);
-            const base = [], pace = [];
-            list.forEach(([x, y, z, k], i) => { mtx.makeTranslation(x, y, z); im.setMatrixAt(i, mtx); base.push(col(LIGHTS[(k + i) % 4])); im.setColorAt(i, base[i]); pace.push([0.6 + r() * 1.8, r() * Math.PI * 2]); });
+            // each light a small B-Emblem lying on its crown, facing out along the surface's normal
+            const list = w.trees.flatMap((t) => t.lights.map((l, k) => [t.x + l[0], l[1], t.z + l[2], l[3], l[4], l[5], k])).concat(w.humanity.lights.map((l, k) => [...l, k]));
+            const im = new THREE.InstancedMesh(new THREE.ShapeGeometry(emblemShape(), 6), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), list.length), mtx = new THREE.Matrix4(), r = rng(`lights|${list.length}`);
+            const base = [], pace = [], q = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1), nrm = new THREE.Vector3(), size = new THREE.Vector3(LIGHT_R * 2.4, LIGHT_R * 2.4, 1);
+            list.forEach(([x, y, z, nx, ny, nz, k], i) => { q.setFromUnitVectors(zAxis, nrm.set(nx, ny, nz)); mtx.compose(new THREE.Vector3(x, y, z), q, size); im.setMatrixAt(i, mtx); base.push(col(LIGHTS[(k + i) % 4])); im.setColorAt(i, base[i]); pace.push([0.6 + r() * 1.8, r() * Math.PI * 2]); });
             im.userData.kind = "lights"; scene.add(im); anim.lights = { im, base, pace, tmp: new THREE.Color() };
         }
         if (w.bushes.length) {
@@ -256,21 +271,37 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         const lo = bd.horizon - 10, hi = Hpx - bottom - 4, Rb = w.path + 1.2;
         dist = Math.max(6 * w.clearing, 30);
         const ring = [];
-        for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; ring.push([Math.cos(a) * Rb, 0, Math.sin(a) * Rb], [Math.cos(a) * w.clearing, tallest, Math.sin(a) * w.clearing]); }
+        // the box to fit: the ground to the path, the families' tallest at the clearing's edge, and the Tree of Humanity at its own reach
+        // (its height counted across the whole clearing would fit the forest to a much wider lens)
+        // The Tree of Humanity may rise into the sky band (a landmark against the sky), never above the page's title: its crown is
+        // checked apart (`tall`), the ground and the families must sit between the sky band and the card.
+        const tall = [];
+        for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a); ring.push([c * Rb, 0, sn * Rb], [c * w.clearing, tallest, sn * w.clearing]); tall.push([c * w.humanity.crown, w.humanity.height, sn * w.humanity.crown]); }
+        const box2 = (pts) => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [x, y, z] of pts) { tmp.set(x, y, z).project(camera); const sx = (tmp.x + 1) / 2 * Wpx, sy = (1 - tmp.y) / 2 * Hpx; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); } return { x0, x1, y0, y1 }; };
         const bbox = (yc) => {
             camera.setViewOffset(Wpx, Hpx, 0, Hpx / 2 - yc, Wpx, Hpx);
             camera.position.set(Math.cos(ELEV) * dist, target.y + Math.sin(ELEV) * dist, 0);
             camera.lookAt(target); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-            let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-            for (const [x, y, z] of ring) { tmp.set(x, y, z).project(camera); const sx = (tmp.x + 1) / 2 * Wpx, sy = (1 - tmp.y) / 2 * Hpx; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
-            return { x0, x1, y0, y1 };
+            const g = box2(ring), t = box2(tall);
+            return { x0: Math.min(g.x0, t.x0), x1: Math.max(g.x1, t.x1), y0: g.y0, y1: Math.max(g.y1, t.y1), top: t.y0 };
         };
         let yc = (lo + hi) / 2;
+        const FOVMAX = 50, minDist = dist;
         for (let it = 0; it < 4; it++) {
-            const fits = (fov) => { camera.fov = fov; const q = bbox(yc); return q.x1 - q.x0 <= Wpx - 16 && q.y1 - q.y0 <= hi - lo; };
-            let a = 3, b = 75; // the NARROWEST lens that still fits: the biggest forest the room allows
-            for (let k = 0; k < 30; k++) { const mid = (a + b) / 2; if (fits(mid)) b = mid; else a = mid; }
-            camera.fov = b;
+            // after centering, the ground and families move by `shift`: the tree's crown must then still sit below the title
+            const fits = () => { const q = bbox(yc), shift = (lo + hi) / 2 - (q.y0 + q.y1) / 2; return q.x1 - q.x0 <= Wpx - 16 && q.y1 - q.y0 <= Math.max(20, hi - lo) && q.top + shift >= top + 6; };
+            dist = minDist; camera.fov = FOVMAX;
+            if (fits()) {
+                let a = 3, b = FOVMAX; // the NARROWEST lens that still fits: the biggest forest the room allows
+                for (let k = 0; k < 30; k++) { camera.fov = (a + b) / 2; if (fits()) b = camera.fov; else a = camera.fov; }
+                camera.fov = b;
+            } else {
+                // a small room (a short phone, a long explanation open): the camera steps back, never the lens wider; farther away only
+                // flattens the perspective more, so the forest gets smaller and never runs under the words
+                let a = minDist, b = minDist * 40;
+                for (let k = 0; k < 40; k++) { dist = (a + b) / 2; if (fits()) b = dist; else a = dist; }
+                dist = b;
+            }
             const q = bbox(yc);
             yc += (lo + hi) / 2 - (q.y0 + q.y1) / 2;
         }
@@ -349,7 +380,7 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         }
         if (anim.lights) {
             const { im, base, pace, tmp: c } = anim.lights;
-            for (let i = 0; i < base.length; i++) { const v = 0.5 + 0.5 * Math.sin(t * pace[i][0] * 2.4 + pace[i][1]); im.setColorAt(i, c.copy(base[i]).multiplyScalar(0.3 + 0.7 * v * v)); }
+            for (let i = 0; i < base.length; i++) { const v = 0.5 + 0.5 * Math.sin(t * pace[i][0] * 2.4 + pace[i][1]); im.setColorAt(i, c.copy(base[i]).multiplyScalar(0.55 + 0.6 * v * v)); }
             im.instanceColor.needsUpdate = true;
         }
         for (const st of anim.stars) st.p.material.opacity = 0.5 + 0.45 * (0.5 + 0.5 * Math.sin(t * st.pace + st.phase));

@@ -16,7 +16,7 @@ function trees(svg) {
         const cx = x + w / 2;
         const half = Math.max(...[...g.matchAll(/<ellipse cx="([\d.-]+)" cy="[\d.-]+" rx="([\d.-]+)"/g)].map(([, ex, rx]) => Math.abs(Number(ex) - cx) + Number(rx)));
         const crown = Math.min(...[...g.matchAll(/<ellipse cx="[\d.-]+" cy="([\d.-]+)" rx="[\d.-]+" ry="([\d.-]+)"/g)].map(([, cy, ry]) => Number(cy) - Number(ry)));
-        return { cx, base: y + h, crown, half, lights: [...g.matchAll(/class="lt/g)].length, lightR: [...g.matchAll(/class="lt[^"]*" cx="[\d.-]+" cy="[\d.-]+" r="([\d.]+)"/g)].map((m) => m[1]) };
+        return { cx, base: y + h, crown, half, lights: [...g.matchAll(/class="lt/g)].length, lightR: [...g.matchAll(/class="lt[^"]*"[^>]*scale\(([\d.]+)\)/g)].map((m) => m[1]) };
     });
 }
 
@@ -91,7 +91,7 @@ test("the rain is even over the whole scene: every quarter of the width gets the
 test("the Christmas lights: the same seven on every tree, the same size, whatever the family (sabotage: one light per generation → caught)", () => {
     const drawn = trees(scene(SAMPLE, { ...NOON, christmas: true }, 1280));
     assert.ok(drawn.length > 5);
-    for (const t of drawn) { assert.equal(t.lights, 7); assert.deepEqual(new Set(t.lightR), new Set(["2.4"])); }
+    for (const t of drawn) { assert.equal(t.lights, 7); assert.equal(new Set(t.lightR).size, 1); assert.deepEqual(new Set(t.lightR), new Set(drawn[0].lightR)); }
     assert.ok(trees(scene(SAMPLE, NOON, 1280)).every((t) => t.lights === 0), "no lights outside the season");
 });
 
@@ -170,4 +170,13 @@ test("full screen: the sun, the moon and Tonsay's stars stay clear of the words,
         const sky = (svg) => svg.slice(0, svg.indexOf('<path d="M0 ')).replace(/viewBox="[^"]*" width="\d+" height="\d+"|translateY\(\d+px\)/g, "");
         assert.equal(sky(scene(SAMPLE, NOON, W, { H, top, bottom })), sky(scene(null, NOON, W, { H, top, bottom })), `${W}x${H}: sky`);
     }
+});
+
+test("every light is the B-Emblem, the same path as the page's wordmark (/build Default 5)", async () => {
+    const { EMBLEM } = await import("../scene.js");
+    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    assert.ok(html.includes(`d="${EMBLEM}"`), "the wordmark's emblem and the lights' emblem are one path");
+    const svg = scene(SAMPLE, { ...NOON, christmas: true }, 1280);
+    assert.ok(svg.includes(`d="${EMBLEM}"`));
+    assert.doesNotMatch(svg, /<circle class="lt/, "no round lights left");
 });

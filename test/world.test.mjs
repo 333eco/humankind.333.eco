@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { world, sky, cells, backdrop, CROWN, CELL, LIGHT_R, HUMANITY } from "../world.js";
+import { world, sky, cells, backdrop, crownShape, humanityScale, CROWN, CELL, LIGHT_R, LIGHTS_PER_TREE } from "../world.js";
 
 const SAMPLE = JSON.parse(readFileSync(new URL("../forest.sample.json", import.meta.url), "utf8"));
 const NOON = { key: "2026-11-29", hour: 12, jan7: false, christmas: false, drizzle: false };
@@ -62,12 +62,28 @@ test("the sun, the moon with Tonsay and the B-Elves sit in the sky band, below t
     }
 });
 
-test("the Christmas lights: the same seven on every tree, the same size (sabotage: one light per generation → caught)", () => {
+test("the Christmas lights: the same number on every family's tree, each ON its crown and facing out (sabotage: one light per generation → caught)", () => {
     const w = world(SAMPLE, { ...NOON, christmas: true });
     assert.equal(w.christmas, true);
-    for (const t of w.trees) assert.equal(t.lights.length, 7);
+    assert.equal(LIGHTS_PER_TREE, 12);
+    for (const t of w.trees) {
+        assert.equal(t.lights.length, LIGHTS_PER_TREE);
+        for (const [x, y, z, nx, ny, nz] of t.lights) {
+            assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-6, "a unit normal");
+            assert.ok(nx * x + nz * z > 0, "facing out from the trunk");
+            if (t.shape.tiers) {
+                // on the drawn octagonal cone of some tier: between the facet's middle and its corner at that height
+                const ok = t.shape.tiers.some((T) => { const u = (y - (T.cy - T.h / 2)) / T.h; if (u < -0.02 || u > 1.02) return false; const r = T.r * (1 - u), d = Math.hypot(x, z); return d >= r * Math.cos(Math.PI / 8) - 0.01 && d <= r + 0.05; });
+                assert.ok(ok, `a light off its crown at ${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)}`);
+            } else {
+                const R = t.shape.round, q = Math.hypot(x / R.r, (y - R.cy) / R.ry, z / R.r);
+                assert.ok(q > 0.94 && q < 1.02, "a light off its round crown");
+            }
+        }
+    }
     assert.equal(typeof LIGHT_R, "number");
     assert.equal(world(SAMPLE, NOON).christmas, false);
+    assert.deepEqual(crownShape(1, 3, 3).tiers.length, 3);
 });
 
 test("the undergrowth grows outside the trees and the B-Bots walk a path outside it: they tend the ground, never a tree", () => {
@@ -95,14 +111,27 @@ test("night has the moon with Tonsay and, in the season, the B-Elves; day has th
     assert.ok(east > west, "the sun crosses the sky with the viewer's hours");
 });
 
-test("the Tree of Humanity stands in the middle, the same over any forest and over none, and touches no family's tree (sabotage: sized by the families → caught)", () => {
-    const at = (f) => { const h = world(f, NOON).humanity; return [h.x, h.z, h.crown, h.height]; };
-    const ref = at(SAMPLE);
-    for (const f of [null, file([]), file([T("10-24", "2")]), file(Array.from({ length: 90 }, () => T("1000+", "5+")), { undergrowth: 990, families: 990, links: 99990 })]) assert.deepEqual(at(f), ref);
-    assert.deepEqual(ref.slice(0, 2), [0, 0]);
-    for (const f of [SAMPLE, file(Array.from({ length: 61 }, () => T("1000+", "5+")))]) {
-        const w = world(f, NOON);
-        for (const t of w.trees) assert.ok(Math.hypot(t.x, t.z) >= HUMANITY.crown + t.crown, "a family's tree touches the Tree of Humanity");
-        assert.equal(w.humanity.lights.length, 7, "the same seven lights");
+test("the Tree of Humanity grows with the published total of families alone (never a family's bands), with no top, and never touches a family's tree (sabotage: sized by the trees' bands → caught)", () => {
+    const H = (f) => { const h = world(f, NOON).humanity; return [h.x, h.z, h.crown, h.height, h.lights.length]; };
+    // the same total, any trees: the same tree
+    const ref = H(file([T("10-24", "2")]));
+    for (const f of [SAMPLE, file(Array.from({ length: 40 }, () => T("1000+", "5+"))), file([])]) assert.deepEqual(H({ ...f, families: 170 }), ref);
+    // more families, a bigger tree and more lights; on a log scale with no top
+    const sizes = [0, 10, 100, 1000, 1e6, 1e9].map((n) => H(file([], { families: n })));
+    for (let i = 1; i < sizes.length; i++) { assert.ok(sizes[i][2] > sizes[i - 1][2], "it grows"); assert.ok(sizes[i][4] >= sizes[i - 1][4], "its lights do not fall"); }
+    assert.ok(humanityScale(1e12) > humanityScale(1e9), "no top");
+    assert.deepEqual(H(null).slice(0, 2), [0, 0]);
+    // never touching, even at a billion families among the largest family trees
+    for (const n of [0, 170, 1e9]) {
+        const w = world(file(Array.from({ length: 61 }, () => T("1000+", "5+")), { families: n }), NOON);
+        for (const t of w.trees) assert.ok(Math.hypot(t.x, t.z) >= w.humanity.crown + t.crown, `families ${n}: a family's tree touches the Tree of Humanity`);
+        for (const t of w.trees) assert.ok(Math.hypot(t.x, t.z) + t.crown <= w.clearing, "inside the clearing");
+    }
+    // its lights sit on its crowns' outer faces, never inside another crown
+    const w = world(SAMPLE, { ...NOON, christmas: true });
+    for (const [x, y, z] of w.humanity.lights) {
+        const on = w.humanity.crowns.some(([cx, cy, cz, r]) => Math.abs(Math.hypot(x - cx, y - cy, z - cz) - r * 0.97) < 0.02);
+        const inside = w.humanity.crowns.some(([cx, cy, cz, r]) => Math.hypot(x - cx, y - cy, z - cz) < r * 0.96);
+        assert.ok(on && !inside, "a light of the Tree of Humanity off its crowns");
     }
 });

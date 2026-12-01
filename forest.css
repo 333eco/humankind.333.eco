@@ -59,8 +59,11 @@ header { gap: 12px; }
 .pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--line-strong);
     background: color-mix(in oklab, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
     color: var(--ink); font: inherit; font-size: var(--fs-14); text-decoration: none; cursor: pointer; white-space: nowrap; }
+/* The label wrappers take no box of their own (display: contents), so a phone's icon-only button has no empty flex item beside its icon
+   and the icon sits centered (founder 2026-11-30: "on mobile, the fullscreen icon is not centered"). */
+#full .on-in, #full .on-out { display: contents; }
 #full .on-out, .forest-first.is-full #full .on-in { display: none; }
-.forest-first.is-full #full .on-out { display: inline; }
+.forest-first.is-full #full .on-out { display: contents; }
 /* Full screen (where the browser allows it): the scene alone with the sample note; the top band and the About link step aside. */
 .forest-first.is-full { height: 100vh; }
 /* The window-filling fallback (iPhone Safari, or a refused request): the scene alone, fixed over the page, scrolling only if its trees need more. */
