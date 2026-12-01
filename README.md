@@ -9,7 +9,8 @@ login.333.eco's, byte-identical (pinned by `test/deploy.test.mjs`). `analytics.j
 below a floor of people, none until enough families pass it, a size and generation pair drawn only when several trees share it,
 counts rounded down, no id, the order reshuffled daily). Until 7 January 2027 it reads `forest.sample.json`: **invented families**,
 made by running login's own function on made-up links, so the sample can show no more than the real file will. ⛔ This repo never
-holds that function, its floors, or the spec: login's repo is private and holds both.
+holds that function or the spec: login's repo is private and holds both. The floors themselves are published in `legal/privacy.md`
+(founder 2026-11-30), a promise they only ever change to protect families more. ⛔ Notes for counsel never go here (the repo is public).
 
 **The sample stops itself.** From 7 January 2027 00:00 UTC the page refuses a file marked `"sample": true` (it draws only the sky and
 the ground) and the deploy refuses to ship one (`scripts/check-sample.mjs`, the first step of `.github/workflows/pages.yml`; Pages
