@@ -106,6 +106,14 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         g.visible = false; fx.add(g); return g;
     }
     const fxDrop = (o) => { if (o) { fx.remove(o); disposeTree(o); } };
+    /** Fade a group to `a` of its own opacities (each material's first opacity is kept as its 1). */
+    const fadeGroup = (g, a) => g.traverse((o) => { const mm = o.material; if (!mm) return; if (o.userData.a0 === undefined) o.userData.a0 = mm.opacity ?? 1; mm.transparent = true; mm.opacity = o.userData.a0 * a; });
+    function dropLinger() {
+        const Lg = anim.linger; if (!Lg) return;
+        if (Lg.g) { back.remove(Lg.g); disposeTree(Lg.g); }
+        anim.linger = null;
+        if (!bd || !bd.moon) { anim.elves = []; anim.tonsay = []; anim.tonsayGroup = null; }
+    }
     const starsAt = (mo) => TONSAY.stars.map(([a, b]) => [mo.x + a * mo.r, mo.y + b * mo.r]);
 
     // ── 2. THE FOREST ──
@@ -201,11 +209,11 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
 
     /** Dawn and dusk (founder 2026-12-01: "make Tonsay beam down from his constellation at dawn, and beam up to form his constellation at
      *  dusk"): when the sky turns while the page is open (the clock, or the Day / Night switch), the seven gems travel the beam. */
-    function startBeam(dir, moonWas, rabbitWas) {
+    function startBeam(dir, moonWas, rabbitWas, delay = 0) {
         endBeam();
         const sky = dir === "down" ? (moonWas ? starsAt(moonWas) : null) : bd.moon ? starsAt(bd.moon) : null;
         if (!sky) return;
-        anim.beam = { dir, t0: performance.now(), dur: 2600, sky, from: dir === "up" ? rabbitWas || [Wpx / 2, Hpx * 0.7] : null, beam: beamMesh(), flash: gemMesh("#fff6d8", 10), gems: sky.map((_, i) => gemMesh(GEMS[i])) };
+        anim.beam = { dir, t0: performance.now() + delay, dur: 2600, sky, from: dir === "up" ? rabbitWas || [Wpx / 2, Hpx * 0.7] : null, beam: beamMesh(), flash: gemMesh("#fff6d8", 10), gems: sky.map((_, i) => gemMesh(GEMS[i])) };
         if (dir === "down" && anim.rabbit) anim.rabbit.show = 0;
         if (dir === "up" && anim.tonsayGroup) anim.tonsayGroup.visible = false;
     }
@@ -213,12 +221,20 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         const B = anim.beam; if (!B) return;
         fxDrop(B.beam); fxDrop(B.flash); B.gems.forEach(fxDrop);
         if (anim.rabbit) anim.rabbit.show = 1;
-        if (anim.tonsayGroup) anim.tonsayGroup.visible = true;
+        if (B.dir === "up" && anim.tonsayGroup) anim.tonsayGroup.visible = true; // at dawn the constellation stays gone (its stars are in the forest)
         anim.beam = null;
     }
     function stepBeam(now) {
         const B = anim.beam, k = (now - B.t0) / B.dur;
         if (k >= 1) return endBeam();
+        if (k < 0) {
+            // waiting its turn (founder 2026-12-01: "make the beams take turn (not simultaneous)"): nothing travels yet; at dawn the stars still
+            // hang in the sky and the rabbit is not down; at dusk the constellation is not formed yet
+            B.beam.material.opacity = 0; B.flash.visible = false; B.gems.forEach((g) => { g.visible = false; });
+            if (B.dir === "down") { if (anim.rabbit) anim.rabbit.show = 0; if (anim.tonsayGroup) anim.tonsayGroup.visible = true; }
+            else if (anim.tonsayGroup) anim.tonsayGroup.visible = false;
+            return;
+        }
         const cx = B.sky.reduce((a, p) => a + p[0], 0) / B.sky.length, cy = B.sky.reduce((a, p) => a + p[1], 0) / B.sky.length;
         const flash = (p, f) => { B.flash.visible = f > 0.01; B.flash.position.set(p[0], -p[1], 2); B.flash.children[0].material.opacity = f; B.flash.scale.setScalar(1 + f); };
         if (B.dir === "down") {
@@ -227,6 +243,7 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
             B.gems.forEach((g, i) => { const [sx, sy] = B.sky[i]; g.position.set(sx + (land[0] - sx) * e, -(sy + (land[1] - sy) * e), 1); g.visible = k < 0.8; });
             flash(land, k < 0.7 ? 0 : Math.sin((Math.PI * (k - 0.7)) / 0.3));
             if (R) R.show = ease((k - 0.75) / 0.25);
+            if (anim.tonsayGroup) anim.tonsayGroup.visible = false; // the stars have left the sky
         } else {
             const p = B.from, e = ease((k - 0.15) / 0.8);
             setBeam(B.beam, p, [cx, cy], 28, 0.8 * Math.sin(Math.PI * k));
@@ -293,6 +310,7 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         }
         anim.elves = []; anim.tonsay = []; anim.tonsayGroup = null;
         if (bd.moon) back.add(moonGroup(bd.moon, bd.elves));
+        else if (anim.linger) back.add((anim.linger.g = moonGroup(anim.linger.mo, anim.linger.elves))); // dawn: the moon stays until the beams are done
         // the clouds (z -60, in front of the stars, the sun and the moon), crossing the sky and coming round again
         anim.clouds = [];
         const puff = new THREE.SphereGeometry(1, 16, 12), cm = new THREE.MeshLambertMaterial({ color: night ? (bd.grey ? "#3b4160" : "#4a5078") : bd.grey ? (bd.grey > 0.4 ? "#8a93a3" : "#c7ced8") : "#ffffff" });
@@ -550,9 +568,15 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
             E.g.scale.setScalar(Math.max(0.001, scale) * ELF_SCALE);
             const mid = anim.elves[1]?.e; if (mid) mid.visible = !!E.arriving && n < E.arriving + 120; // on the moon until it sets off
         }
+        if (anim.linger) {
+            // dawn's moon, kept in the morning sky while the beams take their turns, then faded away
+            const Lg = anim.linger, n2 = performance.now();
+            if (n2 > Lg.end && Lg.g) { const f = Math.min(1, (n2 - Lg.end) / 700); fadeGroup(Lg.g, 1 - f); if (f >= 1) dropLinger(); }
+        }
         if (anim.elfUp) {
-            // dawn: from the treetop back up the beam to where the moon was
+            // dawn: from the treetop back up the beam to the moon, which waits for it; the B-Elf is on the moon again as it arrives
             const U = anim.elfUp, k = (performance.now() - U.t0) / 1200;
+            const mid = anim.elves[1]?.e; if (mid) mid.visible = k >= 0.95;
             if (k >= 1) { fxDrop(U.beam); fxDrop(U.spark); anim.elfUp = null; }
             // faint: against a morning sky a full beam reads as a white bar
             else { const e = ease(k); setBeam(U.beam, U.from, U.to, 18, 0.3 * Math.sin(Math.PI * k)); U.spark.visible = true; U.spark.position.set(U.from[0] + (U.to[0] - U.from[0]) * e, -(U.from[1] + (U.to[1] - U.from[1]) * e), 1); }
@@ -580,13 +604,27 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         resize(t, b) { top = t; bottom = b; fit(); loop(); },
         update(f, mm, t = top, b = bottom) {
             const was = night, moonWas = bd && bd.moon ? { ...bd.moon } : null, R = anim.rabbit, rabbitWas = R ? scr(R.g.position.x, 0.4, R.g.position.z) : null;
-            const E = anim.treeElf, elfWas = E ? scr(E.top[0], E.top[1] + 0.5, E.top[2]) : null;
+            const E = anim.treeElf, elfWas = E ? scr(E.top[0], E.top[1] + 0.5, E.top[2]) : null, elvesWas = !!(bd && bd.elves);
             file = f; m = mm; top = t; bottom = b; buildForest(); fit();
             if (was !== night) {
-                startBeam(night ? "up" : "down", moonWas, rabbitWas);
-                // the tree elf, Tonsay's mirror: down from the moon at dusk, up to it at dawn (Christmas nights)
-                if (night && anim.treeElf) anim.treeElf.arriving = performance.now() + 500;
-                if (!night && elfWas && moonWas) { if (anim.elfUp) { fxDrop(anim.elfUp.beam); fxDrop(anim.elfUp.spark); } anim.elfUp = { t0: performance.now(), from: elfWas, to: [moonWas.x, moonWas.y - 0.1 * moonWas.r], beam: beamMesh(), spark: gemMesh("#f4f7ff", 4) }; }
+                // One beam at a time (founder 2026-12-01: "make the beams take turn (not simultaneous); when changing from night to day, show the
+                // moon until the beams finish"). Dusk: Tonsay's stars rise first, then the B-Elf comes down. Dawn, the mirror: the B-Elf goes up
+                // first, then Tonsay's stars come down; the moon stays in the morning sky until both are done, then fades.
+                dropLinger();
+                if (anim.elfUp) { fxDrop(anim.elfUp.beam); fxDrop(anim.elfUp.spark); anim.elfUp = null; }
+                if (night) {
+                    startBeam("up", moonWas, rabbitWas);
+                    if (anim.treeElf) anim.treeElf.arriving = performance.now() + 2800;
+                } else {
+                    const elf = !!(elfWas && moonWas), first = elf ? 1400 : 0;
+                    if (moonWas) {
+                        anim.linger = { mo: moonWas, elves: elvesWas, end: performance.now() + first + 2600 + 300, g: null };
+                        back.add((anim.linger.g = moonGroup(moonWas, elvesWas)));
+                        if (elf && anim.elves[1]) anim.elves[1].e.visible = false; // still on the tree
+                    }
+                    if (elf) anim.elfUp = { t0: performance.now(), from: elfWas, to: [moonWas.x, moonWas.y - 0.1 * moonWas.r], beam: beamMesh(), spark: gemMesh("#f4f7ff", 4) };
+                    startBeam("down", moonWas, rabbitWas, first);
+                }
             }
             loop();
         },
