@@ -34,3 +34,9 @@ test("open to search (founder 2026-12-01: \"lift it\"), and the two switches on 
     assert.match(html, /<div class="first-ctl ctl-line">\n<span[^\n]*id="source">[^\n]*\n<span[^\n]*id="daynight">[^\n]*\n<\/div>\n<div class="first-ctl">\n<button[^>]*data-weather="drizzle"/,
         "Imagined/Real and Day/Night alone on one line, the weather and the rest on the next");
 });
+
+test("About this forest glides, and only when motion is welcome (founder 2026-12-01)", () => {
+    const css = readFileSync(new URL("../forest.css", import.meta.url), "utf8");
+    assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{ html \{ scroll-behavior: smooth; \} \}/);
+    assert.doesNotMatch(css.replace(/@media \(prefers-reduced-motion: no-preference\) \{[^}]*\}[^}]*\}/, ""), /scroll-behavior: smooth/, "never smooth outside that query");
+});
