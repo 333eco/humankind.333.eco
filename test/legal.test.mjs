@@ -25,6 +25,7 @@ test("never 'the estate' in a legal text, never Miss Aquarius as a party, and th
     for (const md of [terms, privacy]) {
         assert.doesNotMatch(md, /\bthe estate\b/i);
         assert.doesNotMatch(md, /between you and Miss Aquarius/i);
+        assert.doesNotMatch(md, /\ba new version\b/i, 'never "a new version" (withdrawn 2026-11-26: "Reword it everywhere"; the Changes clause says how)');
         assert.match(md, /miss\.aquarius@heartbank\.ceo/);
     }
     // ⛔ the notes for counsel are never in this repo: it is public (they live in login.333.eco's private SPEC §11.8)
