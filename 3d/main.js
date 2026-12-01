@@ -11,7 +11,7 @@
 // how big it is. Motion: the drift; clouds crossing; stars twinkling; the sun shining; the robots' lamps pulsing; the Christmas lights
 // twinkling at random, each light its own, never by tree; the B-Elves hiding and peeking.
 import * as THREE from "three";
-import { world, backdrop, tonsayAt, GEMS, LIGHT_R } from "../world.js";
+import { world, backdrop, tonsaySpot, TONSAY_SLOT, GEMS, LIGHT_R } from "../world.js";
 import { EMBLEM, EMBLEM_CENTER, EMBLEM_SIZE, TONSAY } from "../scene.js";
 
 /** The B-Emblem as a flat shape one unit across, centered on its ink (the brand's own path; M, L, C and Z only). */
@@ -91,7 +91,7 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
     const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 20000), ortho = new THREE.OrthographicCamera(0, 1, 0, -1, -1000, 1000);
     const target = new THREE.Vector3(0, 1.5, 0);
     let file = file0, m = m0, w, s, night, field, scene = null, back = null, front = null, bd = null, tallest = 2, fitFov = 30, dist = 100, Wpx = 1, Hpx = 1, top = bands.top, bottom = bands.bottom;
-    const anim = { bots: [], lights: null, stars: [], tonsay: [], sun: null, elves: [], clouds: [], drops: null, rabbit: null, beam: null, visits: [], tonsayGroup: null }; // what the frame loop moves
+    const anim = { bots: [], lights: null, stars: [], tonsay: [], sun: null, elves: [], clouds: [], drops: null, rabbit: null, beam: null, treeElf: null, tonsayGroup: null }; // what the frame loop moves
 
     // ── the beams (founder 2026-12-01): screen-space effects drawn over everything, a column of light, Tonsay's seven gems, a flash ──
     const fx = new THREE.Scene();
@@ -106,6 +106,7 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         g.visible = false; fx.add(g); return g;
     }
     const fxDrop = (o) => { if (o) { fx.remove(o); disposeTree(o); } };
+    let elfHome = false; // the tree elf has come down from the moon on this page (it beams once)
     const starsAt = (mo) => TONSAY.stars.map(([a, b]) => [mo.x + a * mo.r, mo.y + b * mo.r]);
 
     // ── 2. THE FOREST ──
@@ -182,23 +183,22 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
             scene.add(g);
             return { g, lamp, ...b };
         });
-        // Tonsay™ by day: one rabbit, hopping the path and the meadow by the date's plan, there and back again so it never jumps, timed by the
-        // clock so everyone sees it in the same place at the same moment. At night there is none: Tonsay is the seven stars.
+        // Tonsay™ by day (founder 2026-12-01: "I want Tonsay to appear randomly inside the forest"): one rabbit popping up at a spot among the
+        // trees, a new spot every TONSAY_SLOT seconds, from the date and the clock's slot (world.js), so everyone sees it in the same place.
+        if (anim.rabbit) fxDrop(anim.rabbit.puff);
         anim.rabbit = null;
-        if (w.tonsay) {
-            const g = rabbitModel(); scene.add(g);
-            const n = w.tonsay.hops.length, seq = [...Array(n).keys(), ...Array.from({ length: n - 2 }, (_, i) => n - 2 - i)];
-            const pts = w.tonsay.hops.map((_, i) => tonsayAt(w.tonsay, w.tonsay.ring, i)), HOP = 0.45, start = [];
-            let acc = 0;
-            for (const j of seq) { start.push(acc); acc += HOP + w.tonsay.hops[j][2]; }
-            anim.rabbit = { g, pts, seq, start, total: acc, HOP, show: 1 };
+        if (w.tonsay) { const g = rabbitModel(); scene.add(g); anim.rabbit = { g, spots: w.tonsay.spots, show: 1, slot: -1, at: w.tonsay.spots[0], face: 0, puff: gemMesh("#fff6d8", 6) }; }
+        // The tree elf (same day: "B-Elf to appear at the topmost point of the tree of humanity, a tree elf watching over the entire forest"):
+        // in the Christmas season one B-Elf™ on the Tree of Humanity's highest point; on the page's first Christmas night it beams down from
+        // the moon to get there (once), and the moon keeps the other two.
+        if (anim.treeElf) { fxDrop(anim.treeElf.beam); fxDrop(anim.treeElf.spark); }
+        anim.treeElf = null;
+        if (w.treeElf) {
+            const g = elfModel(); if (night) g.add(glow(0, 0.55, 0, 1.8, 0.35));
+            g.position.set(w.treeElf.x, w.treeElf.y, w.treeElf.z); scene.add(g);
+            if (!night) elfHome = true;
+            anim.treeElf = { g, top: [w.treeElf.x, w.treeElf.y, w.treeElf.z], arriving: elfHome ? 0 : performance.now() + 1500, beam: null, spark: null };
         }
-        // The B-Elves™' visits on Christmas nights: one at a time, down from the moon to the Tree of Humanity's foot, and back up.
-        for (const v of anim.visits) { fxDrop(v.beam); fxDrop(v.spark); }
-        anim.visits = w.elves ? Array.from({ length: w.elves.n }, (_, i) => {
-            const g = elfModel(); g.add(glow(0, 0.55, 0, 1.8, 0.35)); g.scale.setScalar(0.001); scene.add(g); // a faint shimmer, so it shows at night
-            return { g, i, ring: w.elves.ring, landed: false, beam: beamMesh(), spark: gemMesh("#f4f7ff", 4) };
-        }) : [];
     }
 
     /** Dawn and dusk (founder 2026-12-01: "make Tonsay beam down from his constellation at dawn, and beam up to form his constellation at
@@ -235,26 +235,6 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
             B.gems.forEach((g, i) => { const [sx, sy] = B.sky[i]; g.position.set(p[0] + (sx - p[0]) * e, -(p[1] + (sy - p[1]) * e), 1); g.visible = k > 0.08 && k < 0.97; });
             flash(p, k < 0.3 ? Math.sin((Math.PI * k) / 0.3) : 0);
             if (anim.tonsayGroup) anim.tonsayGroup.visible = k > 0.93;
-        }
-    }
-    /** Each B-Elf's turn: 30 s, offset by 10 s an elf, so one comes down at a time: 0.9 s down the beam, about 6 s at the tree, 0.9 s up. */
-    function stepVisits(t) {
-        if (!bd || !bd.moon) return;
-        const mo = bd.moon, ks = [-0.45, 0, 0.45];
-        for (const v of anim.visits) {
-            const u = (t + v.i * 10) % 30, rim = [mo.x + ks[v.i] * mo.r, mo.y - 0.1 * mo.r], gp = v.g.position, moonElf = anim.elves[v.i]?.e;
-            // where it lands: the meadow on the side nearest the viewer (the camera's own turn, never the data), chosen as it sets off
-            if (u < 8 && !v.landed) { const a = az + (v.i - 1) * 0.12; gp.set(Math.cos(a) * v.ring, 0, Math.sin(a) * v.ring); v.g.rotation.y = -a; v.landed = true; }
-            if (u >= 8) v.landed = false;
-            const ground = scr(gp.x, 0.45, gp.z);
-            let scale = 0, beam = 0, spark = null, onMoon = true;
-            if (u < 0.9) { const k = u / 0.9, e = ease(k); onMoon = k < 0.15; beam = 0.7 * Math.sin(Math.PI * k); spark = [rim[0] + (ground[0] - rim[0]) * e, rim[1] + (ground[1] - rim[1]) * e]; scale = ease((k - 0.75) / 0.25); gp.y = 0; }
-            else if (u < 7.1) { onMoon = false; scale = 1; gp.y = Math.abs(Math.sin((u - 0.9) * 3.2)) * 0.12; }
-            else if (u < 8) { const k = (u - 7.1) / 0.9, e = ease(k); onMoon = k > 0.9; beam = 0.7 * Math.sin(Math.PI * k); spark = [ground[0] + (rim[0] - ground[0]) * e, ground[1] + (rim[1] - ground[1]) * e]; scale = 1 - ease(k / 0.25); gp.y = 0; }
-            v.g.scale.setScalar(Math.max(0.001, scale) * ELF_SCALE);
-            if (moonElf) moonElf.visible = onMoon;
-            setBeam(v.beam, rim, ground, 14, beam);
-            v.spark.visible = !!spark; if (spark) v.spark.position.set(spark[0], -spark[1], 1);
         }
     }
 
@@ -541,18 +521,38 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         if (anim.sun) { anim.sun.rays.rotation.z = -t * 0.08; anim.sun.halo.scale.setScalar(anim.sun.size * (1 + 0.06 * Math.sin(t * 1.3))); }
         for (const el of anim.elves) { const v = Math.sin(t * el.pace + el.phase), k = v > 0.3 ? 1 : v < -0.3 ? 0 : (v + 0.3) / 0.6; el.e.position.y = el.down + (el.up - el.down) * k; }
         if (anim.rabbit) {
-            const R = anim.rabbit, tt = (Date.now() / 1000) % R.total;
-            let lo = 0, hi = R.start.length - 1;
-            while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (R.start[mid] <= tt) lo = mid; else hi = mid - 1; }
-            const u = tt - R.start[lo], to = R.pts[R.seq[lo]], from = R.pts[R.seq[(lo - 1 + R.seq.length) % R.seq.length]];
-            let x = to[0], z = to[1], y = Math.max(0, Math.sin((u - R.HOP) * Math.PI * 2 * 1.2)) * 0.02; // at rest, a soft thump at 72 a minute
-            if (u < R.HOP) { const k = u / R.HOP; x = from[0] + (to[0] - from[0]) * k; z = from[1] + (to[1] - from[1]) * k; y = Math.sin(Math.PI * k) * 0.5; }
-            R.g.position.set(x, y, z);
-            if (to[0] !== from[0] || to[1] !== from[1]) R.g.rotation.y = -Math.atan2(to[1] - from[1], to[0] - from[0]);
-            R.g.scale.setScalar(Math.max(0.001, R.show) * RABBIT_SCALE);
+            // pops up (a puff of light), sits and looks round, hops in place now and then with a soft thump at 72 a minute, and pops away
+            const R = anim.rabbit, secs = Date.now() / 1000, slot = Math.floor(secs / TONSAY_SLOT), u = secs - slot * TONSAY_SLOT;
+            if (slot !== R.slot) { R.slot = slot; R.at = R.spots[tonsaySpot(m, slot, R.spots.length)]; R.face = (slot * 2.39996) % (Math.PI * 2); }
+            const pop = Math.min(ease(u / 0.35), ease((TONSAY_SLOT - u) / 0.35)), c = u % 3.2;
+            const y = c < 0.4 ? Math.sin((Math.PI * c) / 0.4) * 0.25 : Math.max(0, Math.sin((c - 0.4) * Math.PI * 2 * 1.2)) * 0.015;
+            R.g.position.set(R.at[0], y, R.at[1]);
+            R.g.rotation.y = R.face + Math.sin(u * 0.7) * 0.6;
+            R.g.scale.setScalar(Math.max(0.001, R.show * pop) * RABBIT_SCALE);
+            const p = R.show > 0.5 ? 1 - pop : 0, at = scr(R.at[0], 0.6, R.at[1]);
+            R.puff.visible = p > 0.03; R.puff.position.set(at[0], -at[1], 1); R.puff.children[0].material.opacity = p; R.puff.children[1].material.opacity = p * 0.6;
+        }
+        if (anim.treeElf) {
+            // watching over the forest: a slow look all round, a small bob; on the first Christmas night, the beam from the moon first
+            const E = anim.treeElf, n = performance.now();
+            E.g.rotation.y = Math.sin(t * 0.25) * 1.4;
+            E.g.position.y = E.top[1] + Math.abs(Math.sin(t * 1.1)) * 0.03;
+            let scale = 1;
+            if (E.arriving) {
+                const k = (n - E.arriving) / 1200;
+                if (k < 0) scale = 0;
+                else if (k < 1 && bd.moon) {
+                    if (!E.beam) { E.beam = beamMesh(); E.spark = gemMesh("#f4f7ff", 4); }
+                    const rim = [bd.moon.x, bd.moon.y - 0.1 * bd.moon.r], top = scr(E.top[0], E.top[1] + 0.5, E.top[2]), e = ease(k);
+                    setBeam(E.beam, rim, top, 14, 0.75 * Math.sin(Math.PI * k));
+                    E.spark.visible = true; E.spark.position.set(rim[0] + (top[0] - rim[0]) * e, -(rim[1] + (top[1] - rim[1]) * e), 1);
+                    scale = ease((k - 0.75) / 0.25);
+                } else { fxDrop(E.beam); fxDrop(E.spark); E.beam = E.spark = null; E.arriving = 0; elfHome = true; }
+            }
+            E.g.scale.setScalar(Math.max(0.001, scale) * ELF_SCALE);
+            const mid = anim.elves[1]?.e; if (mid) mid.visible = !(elfHome || (E.arriving && n >= E.arriving));
         }
         if (anim.beam) stepBeam(now);
-        if (anim.visits.length) stepVisits(t);
         for (const c of anim.clouds) { c.g.position.x += c.speed * dt; if (c.g.position.x > Wpx + c.span) c.g.position.x = -c.span; }
         if (anim.drops) {
             const { arr, ys, xs, len, speed } = anim.drops;

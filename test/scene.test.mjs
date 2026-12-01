@@ -208,22 +208,37 @@ test("the moon's place: on a desktop at 0.76 of the width (founder 2026-12-01: \
     for (const W of [375, 768, 1023]) assert.ok(moonX(W, 30) > W * 0.8, `${W}: near the right edge`);
 });
 
-test("flat: Tonsay sits in the meadow by day only, one rabbit, its place from the date alone (founder 2026-12-01; sabotage: placed by the file → caught)", () => {
+test("flat: Tonsay sits between two trees of a row by day only, one rabbit, its place from the date and the number of trees, never their sizes (founder 2026-12-01: \"appear randomly inside the forest\"; sabotage: placed by the file → caught)", () => {
+    const r = (svg) => svg.match(/<g transform="translate\([^)]*\) scale\([^)]*\)"><g data-kind="tonsayDay">.*?<\/g><\/g>/g) || [];
+    const big = { ...SAMPLE, trees: SAMPLE.trees.map(() => ({ size: "1000+", gen: "5+" })) }, small = { ...SAMPLE, trees: SAMPLE.trees.map(() => ({ size: "10-24", gen: "2" })) };
     for (const [W, H, top, bottom] of SCREENS) {
-        const day = scene(SAMPLE, NOON, W, { H, top, bottom }), none = scene(null, NOON, W, { H, top, bottom }), night = scene(SAMPLE, { ...NOON, hour: 22 }, W, { H, top, bottom });
-        const r = (svg) => svg.match(/<g data-kind="tonsayDay">.*?<\/g>/g) || [];
-        assert.equal(r(day).length, 1, `${W}x${H}: one rabbit by day`);
-        assert.equal(r(night).length, 0, `${W}x${H}: none at night (the seven stars instead)`);
-        const xOf = (g) => [...g.matchAll(/c?x[12]?="([\d.-]+)"/g)].map((m) => m[1]).join(","), bodyY = (g) => Number(g.match(/<ellipse cx="[\d.-]+" cy="([\d.-]+)" rx="11"/)[1]);
-        // across ten dates: one date's two to four gaps can coincide by chance (a sabotage seeded by the file once passed on a single date)
+        const fit = { H, top, bottom };
+        assert.equal(r(scene(SAMPLE, NOON, W, fit)).length, 1, `${W}x${H}: one rabbit by day`);
+        assert.equal(r(scene(SAMPLE, { ...NOON, hour: 22 }, W, fit)).length, 0, `${W}x${H}: none at night (the seven stars instead)`);
+        // across ten dates: one date's few gaps can coincide by chance (a sabotage seeded by the file once passed on a single date)
         for (let d = 1; d <= 10; d++) {
-            const mm = { ...NOON, key: `2026-12-${String(d).padStart(2, "0")}` };
-            assert.equal(xOf(r(scene(SAMPLE, mm, W, { H, top, bottom }))[0]), xOf(r(scene(null, mm, W, { H, top, bottom }))[0]), `${W}x${H} ${mm.key}: the same place along the meadow with or without families`);
+            const mm = { ...NOON, key: `2026-12-${String(d).padStart(2, "0")}` }, a = r(scene(big, mm, W, fit))[0];
+            assert.equal(a, r(scene(small, mm, W, fit))[0], `${W}x${H} ${mm.key}: the same place whatever the trees' sizes`);
+            assert.equal(a, r(scene(SAMPLE, mm, W, fit))[0], `${W}x${H} ${mm.key}: and for the sample's mix`);
+            const [x] = a.match(/translate\(([\d.-]+) /).slice(1).map(Number);
+            assert.ok(x > 0 && x < W, `${W}x${H}: on the screen`);
         }
-        for (const [svg, n] of [[day, SAMPLE.trees.length], [none, 0]]) assert.equal(bodyY(r(svg)[0]), layout(n, W, { H, top, bottom }).bots - 2, `${W}x${H}: sitting on the B-Bots' line (which moves down only when the forest needs a taller scene)`);
-        const xs = [...r(day)[0].matchAll(/c?x[12]?="([\d.-]+)"/g)].map((m) => Number(m[1]));
-        assert.ok(Math.min(...xs) > 0 && Math.max(...xs) < W, `${W}x${H}: on the screen`);
     }
+});
+
+test("flat: in the Christmas season the tree elf stands on the Tree of Humanity's top, day and night, and the moon keeps two (founder 2026-12-01)", () => {
+    for (const hour of [12, 22]) {
+        const svg = scene(SAMPLE, { ...NOON, hour, christmas: true }, 1280, { H: 800, top: 210, bottom: 100 });
+        assert.equal((svg.match(/<g data-kind="elf"><path/g) || []).length, 1, "one tree elf");
+        const blobs = [...svg.match(/<g class="humanity" data-kind="humanity">(.*?)<\/g>/)[1].matchAll(/<ellipse cx="([\d.-]+)" cy="([\d.-]+)" rx="[\d.-]+" ry="([\d.-]+)"/g)].map((m) => m.slice(1).map(Number));
+        const top = Math.min(...blobs.map(([, y, ry]) => y - ry)), [fx, fy] = svg.match(/<g data-kind="elf"><path d="M([\d.-]+) ([\d.-]+)/).slice(1).map(Number);
+        assert.ok(Math.abs(fy - top) <= 2, `its feet on the crown's top (${fy} vs ${top})`);
+        assert.ok(Math.abs(fx + 0 - 640) < 60, "over the middle");
+    }
+    assert.equal((scene(SAMPLE, NOON, 1280, { H: 800, top: 210, bottom: 100 }).match(/data-kind="elf"/g) || []).length, 0, "not outside the season");
+    const night = scene(SAMPLE, { ...NOON, hour: 22, christmas: true }, 1280, { H: 800, top: 210, bottom: 100 });
+    const moonGroup = night.match(/<g data-kind="tonsay">.*?<\/g><g data-kind="elf">(.*?)<\/g><g data-kind="moon">/)[1];
+    assert.equal((moonGroup.match(/<g transform="rotate\(/g) || []).length, 2, "the moon keeps two; the third is on the tree");
 });
 
 test("every light is the B-Emblem, the same path as the page's wordmark (/build Default 5)", async () => {

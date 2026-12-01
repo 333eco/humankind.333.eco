@@ -146,13 +146,14 @@ export function scene(file, m, W, o = {}) {
     out.push(`<path d="M0 ${horizon + 14} Q ${W * 0.25} ${horizon - 6} ${W * 0.5} ${horizon + 6} T ${W} ${horizon + 2} V ${H} H 0 Z" data-kind="clearing" fill="url(#${id("ground")})"/>`);
 
     // ── the Tree of Humanity (founder 2026-11-30): in the middle, behind the families' rows; no family, the same over any forest ──
-    const hs = humanityScale(file ? file.families : 0), hBase = L.forestTop + Math.min(L.rowH, 90) * 0.55;
-    out.push(humanityTree(W / 2, hBase, humanityWidth(W, hBase, hs, mo), night, m.christmas, Math.min(40, 7 + Math.round(7 * Math.log2(1 + (file ? file.families : 0) / 10)))));
+    const hs = humanityScale(file ? file.families : 0), hBase = L.forestTop + Math.min(L.rowH, 90) * 0.55, hW = humanityWidth(W, hBase, hs, mo, m.christmas);
+    out.push(humanityTree(W / 2, hBase, hW, night, m.christmas, Math.min(40, 7 + Math.round(7 * Math.log2(1 + (file ? file.families : 0) / 10)))));
+    if (m.christmas) out.push(elfFlat(W / 2, hBase - hW * 0.95 * 1.02 + 1, Math.max(9, hW * 0.07))); // on its highest point, in the season
 
     // ── the forest: each tree in its own room, rows staggered, order from the file (never size) ──
     const rt = rng(`trees|${file ? file.day : ""}`);
     const lights = m.christmas;
-    const rowsOut = [];
+    const rowsOut = [], gaps = [];
     for (let row = 0; row < L.rows; row++) {
         const items = trees.slice(row * L.perRow, (row + 1) * L.perRow);
         if (!items.length) continue;
@@ -164,6 +165,13 @@ export function scene(file, m, W, o = {}) {
         const g = [];
         items.forEach((t, i) => g.push(tree(offset + (i + 0.5) * room, base, room * depth, t, rt, night, lights, still, i)));
         rowsOut.push(`<g>${g.join("")}</g>`);
+        for (let i = 0; i + 1 < items.length; i++) gaps.push({ at: rowsOut.length, x: offset + (i + 1) * room, y: base, k: depth });
+    }
+    // Tonsay™ by day (founder 2026-12-01: "appear randomly inside the forest"): one still rabbit between two trees of a row, the rows in front
+    // hiding it a little; which gap, from the date alone (the gaps follow how many trees there are, never their sizes). At night: the stars.
+    if (!night && gaps.length) {
+        const gp = gaps[Math.floor(rng(`tonsay|${m.key}`)() * gaps.length)];
+        rowsOut.splice(gp.at, 0, rabbitFlat(gp.x, gp.y, gp.k));
     }
     out.push(rowsOut.join(""));
 
@@ -181,8 +189,7 @@ export function scene(file, m, W, o = {}) {
     // ── the B-Bots™: they tend the ground (a broom by day, a lantern by night), never a tree ──
     const bots = W < 600 ? 3 : 5, bg = [];
     for (let i = 0; i < bots; i++) bg.push(`<g class="walk w${i % 3}" data-kind="bot">${bot((i + 0.5) * (W / bots), L.bots, night)}</g>`);
-    // Tonsay™ by day (founder 2026-12-01): one pearl rabbit, still, sitting between two B-Bots; which gap, from the date alone. At night Tonsay is the seven stars.
-    if (!night) bg.push(rabbitFlat((1 + Math.floor(rng(`tonsay|${m.key}`)() * (bots - 1))) * (W / bots), L.bots + 6));
+
     out.push(`<g>${bg.join("")}</g>`);
 
     // ── the rain: even over the whole scene, never heavier anywhere; it falls and is gone ──
@@ -207,8 +214,8 @@ export function scene(file, m, W, o = {}) {
  *  would cover the moon and Tonsay (founder 2026-12-01: "fix flat drawing"; it rose over them on most screens), by day too, so it never
  *  changes size at dusk. The moon's place is the screen's (moonX), so this reads the data only through the tree, never the sky. The crown
  *  reaches 0.6 w left of center, 0.62 w right and 0.97 w above its base (humanityTree's blobs). */
-function humanityWidth(W, base, hs, mo) {
-    const w = Math.min(W * 0.55, Math.min(W * 0.3, 250) * hs), gap = 8, star = Math.max(3.2, mo.R * 0.1);
+function humanityWidth(W, base, hs, mo, elf) {
+    const w = Math.min(W * 0.55, Math.min(W * 0.3, 250) * hs), gap = 8 + (elf ? 24 : 0), star = Math.max(3.2, mo.R * 0.1); // the tree elf's height too, in the season
     const left = mo.cx + Math.min(...TONSAY.stars.map(([a]) => a)) * mo.R - star;
     const bottom = mo.cy + Math.max(mo.R, ...TONSAY.stars.map(([, b]) => b * mo.R + star));
     return Math.max(0, Math.min(w, Math.max((left - gap - W / 2) / 0.62, (base - bottom - gap) / 0.97)));
@@ -281,7 +288,7 @@ function bot(x, y, night) {
  *  season the B-Elves™ peeking over its rim, ears bistable (an elf's to some, a rabbit's to others). */
 function moon(cx, cy, R, christmas) {
     const bowl = `<path d="M${f1(cx - R)} ${f1(cy)} A ${f1(R)} ${f1(R)} 0 0 0 ${f1(cx + R)} ${f1(cy)} Z" fill="#f6e7b8"/><ellipse cx="${f1(cx)}" cy="${f1(cy)}" rx="${f1(R)}" ry="${f1(R * 0.16)}" fill="#e9d293"/>`;
-    const elves = christmas ? [-0.45, 0, 0.45].map((k, i) => {
+    const elves = christmas ? [-0.45, 0.45].map((k, i) => { // two: the third watches over the forest from the Tree of Humanity's top
         const ex = cx + k * R, ey = cy - R * 0.08, s = R * 0.17, tilt = (i - 1) * 8;
         return `<g transform="rotate(${tilt} ${f1(ex)} ${f1(ey)})"><ellipse cx="${f1(ex - s * 0.45)}" cy="${f1(ey - s * 1.7)}" rx="${f1(s * 0.26)}" ry="${f1(s * 0.95)}" fill="#dfe4ee" transform="rotate(-14 ${f1(ex - s * 0.45)} ${f1(ey - s * 1.7)})"/><ellipse cx="${f1(ex + s * 0.45)}" cy="${f1(ey - s * 1.7)}" rx="${f1(s * 0.26)}" ry="${f1(s * 0.95)}" fill="#dfe4ee" transform="rotate(14 ${f1(ex + s * 0.45)} ${f1(ey - s * 1.7)})"/>`
             + `<circle cx="${f1(ex)}" cy="${f1(ey - s * 0.5)}" r="${f1(s * 0.75)}" fill="#eef1f7"/><circle cx="${f1(ex - s * 0.26)}" cy="${f1(ey - s * 0.35)}" r="${f1(s * 0.13)}" fill="#16141c"/><circle cx="${f1(ex + s * 0.26)}" cy="${f1(ey - s * 0.35)}" r="${f1(s * 0.13)}" fill="#16141c"/></g>`;
@@ -293,8 +300,21 @@ function moon(cx, cy, R, christmas) {
     return `<g><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R * 2.1)}" fill="url(#foh-glow)" opacity=".35" data-kind="moon"/><g data-kind="tonsay">${lines}${stars}</g><g data-kind="elf">${elves}</g><g data-kind="moon">${bowl}</g></g>`;
 }
 
-/** Tonsay™ on the ground, flat: the brand's fur form in a few shapes (pearl fur, pink inner ears, 3|3 whiskers), facing right, sitting at (x, y). */
-function rabbitFlat(x, y) {
+/** The tree elf, flat (founder 2026-12-01: "B-Elf to appear at the topmost point of the tree of humanity, a tree elf watching over the
+ *  entire forest"): a ruby coat, the moon elves' pale head and bistable ears, standing with its feet at (x, y); s = its size. */
+function elfFlat(x, y, s) {
+    const P = (n) => f1(n), ear = (dx, rot) => `<ellipse cx="${P(x + dx * s)}" cy="${P(y - s * 1.78)}" rx="${P(s * 0.11)}" ry="${P(s * 0.4)}" fill="#dfe4ee" transform="rotate(${rot} ${P(x + dx * s)} ${P(y - s * 1.45)})"/>`;
+    return `<g data-kind="elf"><path d="M${P(x - s * 0.45)} ${P(y)} L${P(x)} ${P(y - s)} L${P(x + s * 0.45)} ${P(y)} Z" fill="#c8102e"/>`
+        + ear(-0.2, -14) + ear(0.2, 14) + `<circle cx="${P(x)}" cy="${P(y - s * 1.15)}" r="${P(s * 0.38)}" fill="#eef1f7"/>`
+        + `<circle cx="${P(x - s * 0.13)}" cy="${P(y - s * 1.17)}" r="${P(s * 0.05)}" fill="#16141c"/><circle cx="${P(x + s * 0.13)}" cy="${P(y - s * 1.17)}" r="${P(s * 0.05)}" fill="#16141c"/></g>`;
+}
+
+/** Tonsay™ on the ground, flat: the brand's fur form in a few shapes (pearl fur, pink inner ears, 3|3 whiskers), facing right, sitting at
+ *  (x, y), scaled by the row's depth k. */
+function rabbitFlat(x, y, k = 1) {
+    return `<g transform="translate(${f1(x)} ${f1(y)}) scale(${f1(k * 100) / 100})">${rabbitAt(0, 0)}</g>`;
+}
+function rabbitAt(x, y) {
     const fur = "#f4efe4", edge = "#cfc8bb", pink = "#f2b8c6", P = (n) => f1(n);
     const ear = (dx, rot) => `<ellipse cx="${P(x + dx)}" cy="${P(y - 27)}" rx="2.6" ry="7.5" fill="${fur}" stroke="${edge}" transform="rotate(${rot} ${P(x + dx)} ${P(y - 21)})"/><ellipse cx="${P(x + dx)}" cy="${P(y - 27)}" rx="1.2" ry="5.5" fill="${pink}" transform="rotate(${rot} ${P(x + dx)} ${P(y - 21)})"/>`;
     const whiskers = [-2, 0, 2].map((d) => `<line x1="${P(x + 13)}" y1="${P(y - 14)}" x2="${P(x + 20)}" y2="${P(y - 14 + d * 1.4)}" stroke="${edge}" stroke-width=".7"/>`).join("");
