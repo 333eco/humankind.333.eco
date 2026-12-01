@@ -91,7 +91,7 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
     const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 20000), ortho = new THREE.OrthographicCamera(0, 1, 0, -1, -1000, 1000);
     const target = new THREE.Vector3(0, 1.5, 0);
     let file = file0, m = m0, w, s, night, field, scene = null, back = null, front = null, bd = null, tallest = 2, fitFov = 30, dist = 100, Wpx = 1, Hpx = 1, top = bands.top, bottom = bands.bottom;
-    const anim = { bots: [], lights: null, stars: [], tonsay: [], sun: null, elves: [], clouds: [], drops: null, rabbit: null, beam: null, treeElf: null, tonsayGroup: null }; // what the frame loop moves
+    const anim = { bots: [], lights: null, stars: [], tonsay: [], sun: null, elves: [], clouds: [], drops: null, rabbit: null, beam: null, treeElf: null, elfUp: null, tonsayGroup: null }; // what the frame loop moves
 
     // ── the beams (founder 2026-12-01): screen-space effects drawn over everything, a column of light, Tonsay's seven gems, a flash ──
     const fx = new THREE.Scene();
@@ -106,7 +106,6 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         g.visible = false; fx.add(g); return g;
     }
     const fxDrop = (o) => { if (o) { fx.remove(o); disposeTree(o); } };
-    let elfHome = false; // the tree elf has come down from the moon on this page (it beams once)
     const starsAt = (mo) => TONSAY.stars.map(([a, b]) => [mo.x + a * mo.r, mo.y + b * mo.r]);
 
     // ── 2. THE FOREST ──
@@ -188,16 +187,15 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         if (anim.rabbit) fxDrop(anim.rabbit.puff);
         anim.rabbit = null;
         if (w.tonsay) { const g = rabbitModel(); scene.add(g); anim.rabbit = { g, spots: w.tonsay.spots, show: 1, slot: -1, at: w.tonsay.spots[0], face: 0, puff: gemMesh("#fff6d8", 6) }; }
-        // The tree elf (same day: "B-Elf to appear at the topmost point of the tree of humanity, a tree elf watching over the entire forest"):
-        // in the Christmas season one B-Elf™ on the Tree of Humanity's highest point; on the page's first Christmas night it beams down from
-        // the moon to get there (once), and the moon keeps the other two.
+        // The tree elf (same day: "B-Elf to appear at the topmost point of the tree of humanity, a tree elf watching over the entire forest", then
+        // "make the B-Elf beam down from the moon at dusk and beam up to the moon at dawn"): on Christmas nights one B-Elf™ on the Tree of
+        // Humanity's highest point, the moon keeping the other two; when the sky turns on an open page it travels a beam (`update`).
         if (anim.treeElf) { fxDrop(anim.treeElf.beam); fxDrop(anim.treeElf.spark); }
         anim.treeElf = null;
         if (w.treeElf) {
             const g = elfModel(); if (night) g.add(glow(0, 0.55, 0, 1.8, 0.35));
             g.position.set(w.treeElf.x, w.treeElf.y, w.treeElf.z); scene.add(g);
-            if (!night) elfHome = true;
-            anim.treeElf = { g, top: [w.treeElf.x, w.treeElf.y, w.treeElf.z], arriving: elfHome ? 0 : performance.now() + 1500, beam: null, spark: null };
+            anim.treeElf = { g, top: [w.treeElf.x, w.treeElf.y, w.treeElf.z], arriving: 0, beam: null, spark: null };
         }
     }
 
@@ -547,10 +545,16 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
                     setBeam(E.beam, rim, top, 14, 0.75 * Math.sin(Math.PI * k));
                     E.spark.visible = true; E.spark.position.set(rim[0] + (top[0] - rim[0]) * e, -(rim[1] + (top[1] - rim[1]) * e), 1);
                     scale = ease((k - 0.75) / 0.25);
-                } else { fxDrop(E.beam); fxDrop(E.spark); E.beam = E.spark = null; E.arriving = 0; elfHome = true; }
+                } else { fxDrop(E.beam); fxDrop(E.spark); E.beam = E.spark = null; E.arriving = 0; }
             }
             E.g.scale.setScalar(Math.max(0.001, scale) * ELF_SCALE);
-            const mid = anim.elves[1]?.e; if (mid) mid.visible = !(elfHome || (E.arriving && n >= E.arriving));
+            const mid = anim.elves[1]?.e; if (mid) mid.visible = !!E.arriving && n < E.arriving + 120; // on the moon until it sets off
+        }
+        if (anim.elfUp) {
+            // dawn: from the treetop back up the beam to where the moon was
+            const U = anim.elfUp, k = (performance.now() - U.t0) / 1200;
+            if (k >= 1) { fxDrop(U.beam); fxDrop(U.spark); anim.elfUp = null; }
+            else { const e = ease(k); setBeam(U.beam, U.from, U.to, 18, 0.3 * Math.sin(Math.PI * k)); // faint: against a morning sky a full beam reads as a white bar U.spark.visible = true; U.spark.position.set(U.from[0] + (U.to[0] - U.from[0]) * e, -(U.from[1] + (U.to[1] - U.from[1]) * e), 1); }
         }
         if (anim.beam) stepBeam(now);
         for (const c of anim.clouds) { c.g.position.x += c.speed * dt; if (c.g.position.x > Wpx + c.span) c.g.position.x = -c.span; }
@@ -575,8 +579,14 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         resize(t, b) { top = t; bottom = b; fit(); loop(); },
         update(f, mm, t = top, b = bottom) {
             const was = night, moonWas = bd && bd.moon ? { ...bd.moon } : null, R = anim.rabbit, rabbitWas = R ? scr(R.g.position.x, 0.4, R.g.position.z) : null;
+            const E = anim.treeElf, elfWas = E ? scr(E.top[0], E.top[1] + 0.5, E.top[2]) : null;
             file = f; m = mm; top = t; bottom = b; buildForest(); fit();
-            if (was !== night) startBeam(night ? "up" : "down", moonWas, rabbitWas);
+            if (was !== night) {
+                startBeam(night ? "up" : "down", moonWas, rabbitWas);
+                // the tree elf, Tonsay's mirror: down from the moon at dusk, up to it at dawn (Christmas nights)
+                if (night && anim.treeElf) anim.treeElf.arriving = performance.now() + 500;
+                if (!night && elfWas && moonWas) { if (anim.elfUp) { fxDrop(anim.elfUp.beam); fxDrop(anim.elfUp.spark); } anim.elfUp = { t0: performance.now(), from: elfWas, to: [moonWas.x, moonWas.y - 0.1 * moonWas.r], beam: beamMesh(), spark: gemMesh("#f4f7ff", 4) }; }
+            }
             loop();
         },
         zoomBy(f) { zoom = Math.min(ZMAX, Math.max(ZMIN, zoom * f)); applyLens(); resumeAt = performance.now() + 4000; loop(); },

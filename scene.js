@@ -148,7 +148,7 @@ export function scene(file, m, W, o = {}) {
     // ── the Tree of Humanity (founder 2026-11-30): in the middle, behind the families' rows; no family, the same over any forest ──
     const hs = humanityScale(file ? file.families : 0), hBase = L.forestTop + Math.min(L.rowH, 90) * 0.55, hW = humanityWidth(W, hBase, hs, mo, m.christmas);
     out.push(humanityTree(W / 2, hBase, hW, night, m.christmas, Math.min(40, 7 + Math.round(7 * Math.log2(1 + (file ? file.families : 0) / 10)))));
-    if (m.christmas) out.push(elfFlat(W / 2, hBase - hW * 0.95 * 1.02 + 1, Math.max(9, hW * 0.07))); // on its highest point, in the season
+    if (night && m.christmas) out.push(elfFlat(W / 2, hBase - hW * 0.95 * 1.02 + 1, Math.max(9, hW * 0.07))); // on its highest point, Christmas nights (the crown leaves it room all season, so the tree never changes size at dusk)
 
     // ── the forest: each tree in its own room, rows staggered, order from the file (never size) ──
     const rt = rng(`trees|${file ? file.day : ""}`);

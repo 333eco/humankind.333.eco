@@ -226,8 +226,9 @@ test("flat: Tonsay sits between two trees of a row by day only, one rabbit, its 
     }
 });
 
-test("flat: in the Christmas season the tree elf stands on the Tree of Humanity's top, day and night, and the moon keeps two (founder 2026-12-01)", () => {
-    for (const hour of [12, 22]) {
+test("flat: on Christmas nights the tree elf stands on the Tree of Humanity's top and the moon keeps two; by day it is back on the moon (founder 2026-12-01)", () => {
+    assert.equal((scene(SAMPLE, { ...NOON, christmas: true }, 1280, { H: 800, top: 210, bottom: 100 }).match(/data-kind="elf"/g) || []).length, 0, "not by day");
+    for (const hour of [22, 3]) {
         const svg = scene(SAMPLE, { ...NOON, hour, christmas: true }, 1280, { H: 800, top: 210, bottom: 100 });
         assert.equal((svg.match(/<g data-kind="elf"><path/g) || []).length, 1, "one tree elf");
         const blobs = [...svg.match(/<g class="humanity" data-kind="humanity">(.*?)<\/g>/)[1].matchAll(/<ellipse cx="([\d.-]+)" cy="([\d.-]+)" rx="[\d.-]+" ry="([\d.-]+)"/g)].map((m) => m.slice(1).map(Number));

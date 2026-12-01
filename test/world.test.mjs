@@ -159,13 +159,11 @@ test("Tonsay by day: inside the forest, at spots clear of every crown whatever t
     assert.ok(picks.size > 15, "it moves around the forest");
 });
 
-test("the tree elf: in the Christmas season one B-Elf on the Tree of Humanity's highest point, day and night (founder 2026-12-01)", () => {
-    for (const hour of [12, 22]) {
-        const w = world(SAMPLE, { ...NOON, hour, christmas: true });
-        const top = Math.max(...w.humanity.crowns.map(([, y, , r]) => y + r));
-        assert.ok(w.treeElf && Math.abs(w.treeElf.y - top) < 1e-9, "at the very top");
-        assert.ok(Math.hypot(w.treeElf.x, w.treeElf.z) < w.humanity.crown, "on the Tree of Humanity");
-    }
-    assert.equal(world(SAMPLE, NOON).treeElf, null, "not outside the season");
-    assert.ok(world(null, { ...NOON, christmas: true }).treeElf, "with or without families");
+test("the tree elf: on Christmas nights one B-Elf on the Tree of Humanity's highest point, gone by day (founder 2026-12-01: \"beam down from the moon at dusk and beam up to the moon at dawn\")", () => {
+    const w = world(SAMPLE, { ...NOON, hour: 22, christmas: true }), top = Math.max(...w.humanity.crowns.map(([, y, , r]) => y + r));
+    assert.ok(w.treeElf && Math.abs(w.treeElf.y - top) < 1e-9, "at the very top");
+    assert.ok(Math.hypot(w.treeElf.x, w.treeElf.z) < w.humanity.crown, "on the Tree of Humanity");
+    assert.equal(world(SAMPLE, { ...NOON, christmas: true }).treeElf, null, "by day it is back on the moon");
+    assert.equal(world(SAMPLE, { ...NOON, hour: 22 }).treeElf, null, "not outside the season");
+    assert.ok(world(null, { ...NOON, hour: 22, christmas: true }).treeElf, "with or without families");
 });

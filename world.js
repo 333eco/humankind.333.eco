@@ -22,7 +22,8 @@
 //    clear of the largest crown whatever the bands (`tonsaySpots`: they depend on how many trees there are, never their sizes); which spot,
 //    from the date and the clock's slot alone (`tonsaySpot`), never weighted by a family;
 //  · the tree elf (same day: "B-Elf to appear at the topmost point of the tree of humanity, a tree elf watching over the entire forest"):
-//    in the Christmas season one B-Elf™ stands on the Tree of Humanity's highest point (`world.treeElf`), which is no family.
+//    in the Christmas season one B-Elf™ stands on the Tree of Humanity's highest point (`world.treeElf`), which is no family; at night only
+//    (same day: "make the B-Elf beam down from the moon at dusk and beam up to the moon at dawn": Tonsay's mirror, down at dusk, up at dawn).
 import { moment, humanityScale, moonX } from "./scene.js";
 
 export { moment };
@@ -136,7 +137,7 @@ export function world(file, m) {
     const s = sky(m);
     const tonsay = s.night ? null : { spots: tonsaySpots(trees.length + reserved, hReach) };
     const top = hCrowns.reduce((a, c) => (c[1] + c[3] > a[1] + a[3] ? c : a));
-    const treeElf = m.christmas ? { x: top[0], y: top[1] + top[3], z: top[2] } : null;
+    const treeElf = s.elves ? { x: top[0], y: top[1] + top[3], z: top[2] } : null; // Christmas nights: down at dusk, up at dawn
     return { clearing, path, trees: T, humanity, bushes, bots, sky: s, christmas: m.christmas, tonsay, treeElf };
 }
 
