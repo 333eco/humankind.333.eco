@@ -264,9 +264,20 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
     }
 
     // ── the camera: fitted below the sky band, above the bottom note; the lens narrows to fit, and zoom narrows it more ──
-    let az = 0.7, zoom = 1;
+    let az = 0.7, zoom = 1, panX = 0, panY = 0, viewY = 0;
     const tmp = new THREE.Vector3();
-    function applyLens() { camera.fov = Math.max(1.2, fitFov / zoom); camera.updateProjectionMatrix(); }
+    // Panning (founder 2026-12-01: "allow panning?"): the picture moves under the finger, in screen pixels, only as far as zooming has pushed
+    // the forest out of view, so at the full view there is nothing to pan and the whole forest always fits.
+    const zoomed = () => zoom > 1.02;
+    function clampPan() {
+        const mx = Math.max(0, (zoom - 1) * Wpx / 2), my = Math.max(0, (zoom - 1) * Hpx / 2);
+        panX = Math.min(mx, Math.max(-mx, panX)); panY = Math.min(my, Math.max(-my, panY));
+    }
+    function applyView() { camera.setViewOffset(Wpx, Hpx, -panX, viewY - panY, Wpx, Hpx); camera.updateProjectionMatrix(); }
+    function applyLens() {
+        camera.fov = Math.max(1.2, fitFov / zoom); clampPan(); applyView();
+        canvas.style.touchAction = zoomed() ? "none" : "pan-y"; // zoomed in, a finger pans the forest instead of scrolling the page
+    }
     function fit() {
         Wpx = Math.max(1, box.clientWidth); Hpx = Math.max(1, box.clientHeight);
         renderer.setSize(Wpx, Hpx, false);
@@ -310,13 +321,15 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
             yc += (lo + hi) / 2 - (q.y0 + q.y1) / 2;
         }
         bbox(yc);
+        viewY = Hpx / 2 - yc;
         fitFov = camera.fov;
         applyLens();
     }
     buildForest();
     fit();
 
-    // ── input: a sideways drag turns it; two fingers or a trackpad pinch zoom; a tap names what is under it ──
+    // ── input: a sideways drag turns it; two fingers or a trackpad pinch zoom; zoomed in, a drag pans (Shift turns) and two fingers pan as
+    // they pinch; a tap names what is under it ──
     canvas.style.touchAction = "pan-y";
     const ptrs = new Map();
     let drag = null, pinch = null, resumeAt = 0, moved = 0;
@@ -324,14 +337,22 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
     canvas.addEventListener("pointerdown", (e) => {
         ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
         moved = 0;
-        if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, az };
-        if (ptrs.size === 2) { drag = null; pinch = { d: span(), zoom }; }
+        if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, az, px: panX, py: panY, pan: zoomed() && !e.shiftKey };
+        if (ptrs.size === 2) { drag = null; const [a, b] = [...ptrs.values()]; pinch = { d: span(), zoom, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, px: panX, py: panY }; }
     });
     canvas.addEventListener("pointermove", (e) => {
         if (!ptrs.has(e.pointerId)) return;
         ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (pinch && ptrs.size === 2) { zoom = Math.min(ZMAX, Math.max(ZMIN, pinch.zoom * span() / Math.max(1, pinch.d))); applyLens(); moved = 99; }
-        else if (drag) { moved = Math.max(moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y)); az = drag.az - (e.clientX - drag.x) * 0.006 / Math.sqrt(zoom); }
+        if (pinch && ptrs.size === 2) {
+            const [a, b] = [...ptrs.values()];
+            zoom = Math.min(ZMAX, Math.max(ZMIN, pinch.zoom * span() / Math.max(1, pinch.d)));
+            panX = pinch.px + ((a.x + b.x) / 2 - pinch.mx); panY = pinch.py + ((a.y + b.y) / 2 - pinch.my);
+            applyLens(); moved = 99;
+        } else if (drag) {
+            moved = Math.max(moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
+            if (drag.pan) { panX = drag.px + (e.clientX - drag.x); panY = drag.py + (e.clientY - drag.y); clampPan(); applyView(); }
+            else az = drag.az - (e.clientX - drag.x) * 0.006 / Math.sqrt(zoom);
+        }
         resumeAt = performance.now() + 4000;
     });
     const end = (e) => {
@@ -373,7 +394,7 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         raf = 0;
         const dt = Math.min(0.05, (now - last) / 1000), t = (now - t0) / 1000;
         last = now;
-        if (!drag && !pinch && now > resumeAt) az += dt * 0.05; // the slow drift
+        if (!drag && !pinch && now > resumeAt && !zoomed()) az += dt * 0.05; // the slow drift, paused while zoomed in (a panned view stays put)
         camera.position.set(target.x + Math.cos(ELEV) * Math.cos(az) * dist, target.y + Math.sin(ELEV) * dist, target.z + Math.cos(ELEV) * Math.sin(az) * dist);
         camera.lookAt(target);
         for (const b of anim.bots) {
