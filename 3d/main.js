@@ -554,7 +554,8 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
             // dawn: from the treetop back up the beam to where the moon was
             const U = anim.elfUp, k = (performance.now() - U.t0) / 1200;
             if (k >= 1) { fxDrop(U.beam); fxDrop(U.spark); anim.elfUp = null; }
-            else { const e = ease(k); setBeam(U.beam, U.from, U.to, 18, 0.3 * Math.sin(Math.PI * k)); // faint: against a morning sky a full beam reads as a white bar U.spark.visible = true; U.spark.position.set(U.from[0] + (U.to[0] - U.from[0]) * e, -(U.from[1] + (U.to[1] - U.from[1]) * e), 1); }
+            // faint: against a morning sky a full beam reads as a white bar
+            else { const e = ease(k); setBeam(U.beam, U.from, U.to, 18, 0.3 * Math.sin(Math.PI * k)); U.spark.visible = true; U.spark.position.set(U.from[0] + (U.to[0] - U.from[0]) * e, -(U.from[1] + (U.to[1] - U.from[1]) * e), 1); }
         }
         if (anim.beam) stepBeam(now);
         for (const c of anim.clouds) { c.g.position.x += c.speed * dt; if (c.g.position.x > Wpx + c.span) c.g.position.x = -c.span; }
