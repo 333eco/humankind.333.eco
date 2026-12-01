@@ -191,6 +191,19 @@ test("Tonsay: all seven stars left of the moon, clear of its bowl and behind it,
     }
 });
 
+test("flat: the Tree of Humanity's crown never covers the moon or Tonsay, on any screen, with or without families; the moon's place never reads the data (founder 2026-12-01: \"fix flat drawing\"; sabotage: the crown uncapped → caught)", () => {
+    for (const f of [SAMPLE, null]) for (const [W, H, top, bottom] of SCREENS) {
+        const svg = scene(f, { ...NOON, hour: 22, christmas: true }, W, { H, top, bottom });
+        const blobs = [...svg.match(/<g class="humanity" data-kind="humanity">(.*?)<\/g>/)[1].matchAll(/<ellipse cx="([\d.-]+)" cy="([\d.-]+)" rx="([\d.-]+)" ry="([\d.-]+)"/g)].map((m) => m.slice(1).map(Number));
+        const crown = { l: Math.min(...blobs.map(([x, , rx]) => x - rx)), r: Math.max(...blobs.map(([x, , rx]) => x + rx)), t: Math.min(...blobs.map(([, y, , ry]) => y - ry)) };
+        const stars = [...svg.match(/<g data-kind="tonsay">(.*?)<\/g>/)[1].matchAll(/cx="([\d.-]+)" cy="([\d.-]+)" r="([\d.-]+)"/g)].map((m) => m.slice(1).map(Number));
+        const [bx, by, bR] = svg.match(/<g data-kind="moon"><path d="M([\d.-]+) ([\d.-]+) A ([\d.-]+)/).slice(1).map(Number);
+        const sky = { l: Math.min(...stars.map(([x, , r]) => x - r)), r: bx + 2 * bR, b: Math.max(by + bR, ...stars.map(([, y, r]) => y + r)) };
+        assert.ok(sky.r < crown.l || sky.l > crown.r || sky.b < crown.t, `${f ? "families" : "none"} ${W}x${H}: the crown (${crown.l.toFixed(0)}..${crown.r.toFixed(0)}, top ${crown.t.toFixed(0)}) covers the moon or Tonsay (${sky.l.toFixed(0)}..${sky.r.toFixed(0)}, bottom ${sky.b.toFixed(0)})`);
+        assert.ok(crown.r - crown.l > 40, `${W}x${H}: the Tree of Humanity is still a tree`);
+    }
+});
+
 test("every light is the B-Emblem, the same path as the page's wordmark (/build Default 5)", async () => {
     const { EMBLEM } = await import("../scene.js");
     const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");

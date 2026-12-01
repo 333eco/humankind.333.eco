@@ -20,6 +20,10 @@ const emblemAt = (x, y, w, attrs) => { const k = w / EMBLEM_SIZE; return `<path 
  *  Imagined and always under its note (founder 2026-12-01, "Keep it, Imagined first", amending 11/29's refusal from this date; page.js holds which mode draws which file). */
 export const SAMPLE_UNTIL = Date.UTC(2027, 0, 7);
 
+/** Where the moon rises (founder 2026-12-01: "fix flat drawing"): near the sky's right edge, so Tonsay (left of it) and the Tree of Humanity
+ *  (in the middle) keep apart. By the screen alone, never the data: the sky never knows the forest. world.js's backdrop takes the same x. */
+export const moonX = (W, R) => W - R * 1.05 - Math.max(12, W * 0.04);
+
 /** Tonsay™'s seven stars and the lines between them, in moon radii from the moon's center (y down): ears, head, back, haunch, paws. Left of
  *  the moon and clear of its bowl, drawn behind it, so the whole rabbit shows (founder 2026-11-30: "Move tonsay constellation behind the
  *  moon and to the left so that it's completely visible"; it hugged the bowl, its paws over it). One list for both renderers. */
@@ -134,14 +138,15 @@ export function scene(file, m, W, o = {}) {
         cs.push(`<g class="drift d${i % 3}" data-kind="cloud" opacity="${night ? 0.75 : 0.92}">${cloud(cx, cy, 44 * k * Math.max(0.8, W / 900), tone)}</g>`);
     }
     out.push(`<g>${cs.join("")}</g>`);
-    if (night) out.push(moon(W * (W < 600 ? 0.68 : 0.72), L.top + span * 0.44, Math.min(W < 600 ? 30 : 50, span * 0.2), m.christmas));
+    const moonR = Math.min(W < 600 ? 30 : 50, span * 0.2), mo = { cx: moonX(W, moonR), cy: L.top + span * 0.44, R: moonR };
+    if (night) out.push(moon(mo.cx, mo.cy, mo.R, m.christmas));
 
     // ── the ground ──
     out.push(`<path d="M0 ${horizon + 14} Q ${W * 0.25} ${horizon - 6} ${W * 0.5} ${horizon + 6} T ${W} ${horizon + 2} V ${H} H 0 Z" data-kind="clearing" fill="url(#${id("ground")})"/>`);
 
     // ── the Tree of Humanity (founder 2026-11-30): in the middle, behind the families' rows; no family, the same over any forest ──
-    const hs = humanityScale(file ? file.families : 0);
-    out.push(humanityTree(W / 2, L.forestTop + Math.min(L.rowH, 90) * 0.55, Math.min(W * 0.55, Math.min(W * 0.3, 250) * hs), night, m.christmas, Math.min(40, 7 + Math.round(7 * Math.log2(1 + (file ? file.families : 0) / 10)))));
+    const hs = humanityScale(file ? file.families : 0), hBase = L.forestTop + Math.min(L.rowH, 90) * 0.55;
+    out.push(humanityTree(W / 2, hBase, humanityWidth(W, hBase, hs, mo), night, m.christmas, Math.min(40, 7 + Math.round(7 * Math.log2(1 + (file ? file.families : 0) / 10)))));
 
     // ── the forest: each tree in its own room, rows staggered, order from the file (never size) ──
     const rt = rng(`trees|${file ? file.day : ""}`);
@@ -193,6 +198,17 @@ export function scene(file, m, W, o = {}) {
         + `@keyframes foh-rain{to{transform:translateY(${H}px)}}`
         + `@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true" focusable="false">${css}${out.join("")}</svg>`;
+}
+
+/** The Tree of Humanity's width: it grows with the families (humanityScale) up to the screen's cap, and its crown gives way where it
+ *  would cover the moon and Tonsay (founder 2026-12-01: "fix flat drawing"; it rose over them on most screens), by day too, so it never
+ *  changes size at dusk. The moon's place is the screen's (moonX), so this reads the data only through the tree, never the sky. The crown
+ *  reaches 0.6 w left of center, 0.62 w right and 0.97 w above its base (humanityTree's blobs). */
+function humanityWidth(W, base, hs, mo) {
+    const w = Math.min(W * 0.55, Math.min(W * 0.3, 250) * hs), gap = 8, star = Math.max(3.2, mo.R * 0.1);
+    const left = mo.cx + Math.min(...TONSAY.stars.map(([a]) => a)) * mo.R - star;
+    const bottom = mo.cy + Math.max(mo.R, ...TONSAY.stars.map(([, b]) => b * mo.R + star));
+    return Math.max(0, Math.min(w, Math.max((left - gap - W / 2) / 0.62, (base - bottom - gap) / 0.97)));
 }
 
 /** The Tree of Humanity: a broad, many-crowned tree that stands for all the families together. Its size never reads the data. */

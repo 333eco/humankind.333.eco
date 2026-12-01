@@ -15,7 +15,7 @@
 //    never touches a family's tree;
 //  · Christmas lights: the same number on every family's tree (never brighter families, 11/29); only the Tree of Humanity's grow with the
 //    total. Each light sits ON its crown (the crown's own geometry, below, is the one the renderer draws) and faces outward.
-import { moment, humanityScale } from "./scene.js";
+import { moment, humanityScale, moonX } from "./scene.js";
 
 export { moment };
 /** Crown radius by size band (coarse bands between their two). */
@@ -150,7 +150,7 @@ export function backdrop(m, W, H, top, bottom) {
     const t = (m.hour - 6) / 12;
     const sun = s.sun ? { x: W * (0.08 + 0.84 * t), y: top + span * (0.92 - 0.72 * Math.sin(Math.PI * t)), r: Math.min(34, W * 0.045, span * 0.14) } : null;
     const moonR = Math.min(W < 600 ? 30 : 46, span * 0.2);
-    const moon = s.moon ? { x: W * (W < 600 ? 0.68 : 0.72), y: top + span * 0.5, r: moonR } : null;
+    const moon = s.moon ? { x: moonX(W, moonR), y: top + span * 0.5, r: moonR } : null; // the flat drawing's x (scene.js moonX), so the 3D view never moves it
     const stars = s.night ? Array.from({ length: Math.round(W / 6) }, () => [r() * W, r() * horizon, 0.6 + r() * 1.2]) : [];
     const clouds = s.clouds.map(() => ({ x: r() * W, y: top + span * (0.12 + r() * 0.5), k: (0.7 + r() * 0.7) * Math.max(0.8, W / 900) }));
     let rain = null;
