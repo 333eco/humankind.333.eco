@@ -16,8 +16,8 @@ holds that function or the spec: login's repo is private and holds both. The flo
 Imagined first"*, amending the 11/29 rule that the sample stopped itself on 7 January 2027): a switch under the scene, **Imagined first
 on every day**, Real one tap away (`login.333.eco/forest.json`). A file marked `"sample": true` is drawn only as Imagined and always under
 its note; a real file only as Real. The deploy refuses an imagined day that is not marked a sample (`scripts/check-sample.mjs`, the first
-step of `.github/workflows/pages.yml`; Pages deploys only through that workflow). The sample files stay. ⏳ Whether the named-crawler
-`noindex` lines in `index.html` go at launch while Imagined is first is the founder's, still unruled.
+step of `.github/workflows/pages.yml`; Pages deploys only through that workflow). The sample files stay. The named-crawler `noindex`
+lines are gone: the page is open to search (founder 2026-12-01: *"lift it"*).
 
 **The first screen is the scene** (`.forest-first`, 100svh; ⚠️ never hb.css's own first-screen class, which is centered and padded). The words keep two frosted bands (the title and one line on top, the sample note at the bottom over the undergrowth, never over a tree); `page.js` measures both and the scene fits between them, growing taller than the screen rather than drop or hide a tree. A **Full screen** button shows where the browser allows an element to go full screen (not iPhone Safari).
 

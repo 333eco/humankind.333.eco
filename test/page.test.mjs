@@ -28,3 +28,9 @@ test("Real with no file yet says how the real forest grows, once, with no date, 
     assert.match(html, /id="real-note" role="note" hidden><span data-l="en">The real forest grows as relatives confirm to one another how they are related\.<\/span>/);
     assert.match(page, /realNote\.hidden = !\(source === "real" && !file\);/);
 });
+
+test("open to search (founder 2026-12-01: \"lift it\"), and the two switches on a line of their own (founder 2026-12-01)", () => {
+    assert.doesNotMatch(html, /<meta name="[a-z]+" content="noindex/i, "no crawler is told to stay out");
+    assert.match(html, /<div class="first-ctl ctl-line">\n<span[^\n]*id="source">[^\n]*\n<span[^\n]*id="daynight">[^\n]*\n<\/div>\n<div class="first-ctl">\n<button[^>]*data-weather="drizzle"/,
+        "Imagined/Real and Day/Night alone on one line, the weather and the rest on the next");
+});

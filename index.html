@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Forest of Humankind</title>
 <meta name="description" content="Each tree is a family whose relatives have confirmed to one another how they are related, drawn as one forest.">
-<!-- While Imagined is shown first (⏳ whether this lifts when the real forest is published is the founder's, unruled): kept out of search by NAMED crawler only, never a blanket robots meta and
-     never a robots.txt, so link previews still work (/build phase 2). Remove at launch with the sample file. -->
-<meta name="googlebot" content="noindex,nofollow"><meta name="bingbot" content="noindex,nofollow"><meta name="slurp" content="noindex,nofollow"><meta name="yandex" content="noindex,nofollow">
+<!-- Open to search since 2026-12-01 (founder: "lift it"): the named-crawler noindex is gone, Imagined first and saying so. -->
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0b1030">
 <meta property="og:type" content="website">
@@ -57,9 +55,11 @@
 <input type="range" id="day" min="0" max="0" step="1" value="0">
 <span class="tl-day" id="day-label"></span>
 </div>
-<div class="first-ctl">
+<div class="first-ctl ctl-line">
 <span class="seg ctl-seg" role="group" id="source"><button type="button" data-source="imagined" aria-pressed="true"><span data-l="en">Imagined</span><span class="km" data-l="km">ស្រមៃ</span></button><button type="button" data-source="real" aria-pressed="false"><span data-l="en">Real</span><span class="km" data-l="km">ពិត</span></button></span>
 <span class="seg ctl-seg" role="group" id="daynight"><button type="button" data-sky="day"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl" data-l="en">Day</span><span class="lbl km" data-l="km">ថ្ងៃ</span></button><button type="button" data-sky="night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg><span class="lbl" data-l="en">Night</span><span class="lbl km" data-l="km">យប់</span></button></span>
+</div>
+<div class="first-ctl">
 <button type="button" class="pill icon" data-weather="drizzle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 8a3.5 3.5 0 0 1 0 7z" fill="currentColor"/><path d="M9 18l-1 2.5M15 18l-1 2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl" data-l="en">Drizzle</span><span class="lbl km" data-l="km">ភ្លៀងរលឹម</span></button>
 <button type="button" class="pill icon" data-weather="downpour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 6a3.5 3.5 0 0 1 0 7z" fill="currentColor"/><path d="M7 16l-1.5 4M11 16l-1.5 4M15 16l-1.5 4M19 16l-1.5 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl" data-l="en">Downpour</span><span class="lbl km" data-l="km">ភ្លៀងធំ</span></button>
 <button type="button" class="pill icon" id="xmas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.6 5H13.4l4.1 5.2h-2.4L19.6 18H4.4l4.5-5.8H6.5L10.6 7H8.4z" fill="currentColor"/><rect x="10.8" y="18" width="2.4" height="3.5" rx=".6" fill="currentColor"/></svg><span class="lbl" data-l="en">Christmas</span><span class="lbl km" data-l="km">បុណ្យណូអែល</span></button>

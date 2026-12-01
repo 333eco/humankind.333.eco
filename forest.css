@@ -46,6 +46,7 @@ header { gap: 12px; }
 #play .when-pause, #play.on .when-play { display: none; }
 #play.on .when-pause { display: inline; }
 .first-ctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ctl-line { margin: 0 0 8px; } /* the two switches, Imagined/Real and Day/Night, on a line of their own (founder 2026-12-01) */
 .first-ctl .spacer { flex: 1; }
 .pill svg, .ctl-seg svg { width: 18px; height: 18px; flex: none; }
 .pill.icon { padding: 0 10px; }
