@@ -20,8 +20,10 @@ const emblemAt = (x, y, w, attrs) => { const k = w / EMBLEM_SIZE; return `<path 
 // always under its note; page.js holds which mode draws which file.
 
 /** Where the moon rises (founder 2026-12-01: "fix flat drawing"): near the sky's right edge, so Tonsay (left of it) and the Tree of Humanity
- *  (in the middle) keep apart. By the screen alone, never the data: the sky never knows the forest. world.js's backdrop takes the same x. */
-export const moonX = (W, R) => W - R * 1.05 - Math.max(12, W * 0.04);
+ *  (in the middle) keep apart; on a desktop (1024 px and up) further in, at 0.76 of the width (same day: "on desktop, move the moon more to
+ *  the left"; the leftmost place measured where the imagined forest's tree keeps its full size at 1280 x 800). By the screen alone, never
+ *  the data: the sky never knows the forest. world.js's backdrop takes the same x. */
+export const moonX = (W, R) => (W >= 1024 ? W * 0.76 : W - R * 1.05 - Math.max(12, W * 0.04));
 
 /** Tonsay™'s seven stars and the lines between them, in moon radii from the moon's center (y down): ears, head, back, haunch, paws. Left of
  *  the moon and clear of its bowl, drawn behind it, so the whole rabbit shows (founder 2026-11-30: "Move tonsay constellation behind the

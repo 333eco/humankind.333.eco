@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { scene, usable, moment, facts, layout, TONSAY } from "../scene.js";
+import { scene, usable, moment, facts, layout, TONSAY, moonX } from "../scene.js";
 
 const file = (trees, extra = {}) => ({ v: 1, day: "2026-11-29", sample: true, trees, undergrowth: 140, families: 170, links: 6070, ...extra });
 const T = (size, gen) => ({ size, gen });
@@ -201,6 +201,11 @@ test("flat: the Tree of Humanity's crown never covers the moon or Tonsay, on any
         assert.ok(sky.r < crown.l || sky.l > crown.r || sky.b < crown.t, `${f ? "families" : "none"} ${W}x${H}: the crown (${crown.l.toFixed(0)}..${crown.r.toFixed(0)}, top ${crown.t.toFixed(0)}) covers the moon or Tonsay (${sky.l.toFixed(0)}..${sky.r.toFixed(0)}, bottom ${sky.b.toFixed(0)})`);
         assert.ok(crown.r - crown.l > 40, `${W}x${H}: the Tree of Humanity is still a tree`);
     }
+});
+
+test("the moon's place: on a desktop at 0.76 of the width (founder 2026-12-01: \"on desktop, move the moon more to the left\"), on a phone or tablet near the right edge, by the screen alone", () => {
+    for (const W of [1024, 1280, 1920]) assert.equal(moonX(W, 40), W * 0.76, `${W}: a desktop`);
+    for (const W of [375, 768, 1023]) assert.ok(moonX(W, 30) > W * 0.8, `${W}: near the right edge`);
 });
 
 test("every light is the B-Emblem, the same path as the page's wordmark (/build Default 5)", async () => {
