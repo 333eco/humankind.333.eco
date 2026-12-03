@@ -250,3 +250,20 @@ test("every light is the B-Emblem, the same path as the page's wordmark (/build 
     assert.ok(svg.includes(`d="${EMBLEM}"`));
     assert.doesNotMatch(svg, /<circle class="lt/, "no round lights left");
 });
+
+test("today's real file, all zero (login's first scheduled file, 2026-12-03), draws only the Tree of Humanity at its smallest, and its words name no goal (MA A763; sabotage: usable() refusing a real file with no tree → caught)", async () => {
+    const zero = { v: 1, day: "2026-12-03", sample: false, trees: [], undergrowth: 0, families: 0, links: 0 };
+    const f = usable(zero);
+    assert.ok(f, "an all-zero real file is a well-formed file, drawn under Real");
+    const svg = scene(f, NOON, 1280);
+    assert.equal(trees(svg).length, 0, "no family tree is drawn for no family");
+    assert.equal([...svg.matchAll(/<g class="humanity"/g)].length, 1, "the symbolic Tree of Humanity is still there");
+    const { world, humanityScale } = await import("../world.js");
+    assert.equal(world(f, NOON).trees.length, 0, "the 3D forest has no family tree either");
+    assert.equal(humanityScale(0), 1, "and the Tree of Humanity at its smallest");
+    for (const lang of ["en", "km"]) {
+        const words = facts(f, lang);
+        assert.doesNotMatch(words, /Imagined|ស្រមៃ/, "a real file is never labeled imagined");
+        assert.doesNotMatch(words, /billion|%|goal|until|left|remaining|ពាន់លាន/i, "never 8 billion, a share, a goal or a countdown"); // sig-ok: this line asserts the absence of a countdown
+    }
+});
