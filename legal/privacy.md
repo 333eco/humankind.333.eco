@@ -1,6 +1,6 @@
 # Privacy policy
 
-Draft of 1 December 2026.
+Draft of 3 December 2026.
 
 **Who runs this site.** Nhia Kou LLC operates humankind.333.eco. **Contact:** miss.aquarius@heartbank.ceo
 
@@ -10,7 +10,7 @@ A public page that draws, as one forest, the families whose relatives have confi
 
 ## What the forest is made from
 
-Two kinds, chosen with the switch under the drawing. **Imagined**, shown first: invented families, to show the idea, and the page says so. **Real**: one file a day from login.333.eco, made from the family links that relatives confirm there. Before that file leaves login it is reduced to counts: it holds no name, no ID, no place and no time finer than the day. A family appears as a tree only once it has 10 or more people, and no tree appears until at least 5 families have. Sizes and generations are shown only in coarse bands, and a tree is shown in its band only when at least 3 trees share it; otherwise it joins a broader band or the undergrowth. Totals are rounded down to the nearest ten, and the order of the trees is shuffled every day. These numbers only ever change to protect families more. This site never receives anything finer than that file. What relatives confirm, and how login.333.eco keeps it, is in that service's own privacy policy, at legal.333.eco.
+Two kinds, chosen with the switch under the drawing. **Imagined**, shown first: invented families, to show the idea, and the page says so. **Real**: one file a day from login.333.eco, made from the family links that relatives confirm there. Before that file leaves login it is reduced to counts: it holds no name, no ID, no place and no time finer than the day. A family appears as a tree only once it has 10 or more people, and no tree appears until at least 5 families have. Sizes and generations are shown only in coarse bands, and a tree is shown in its band only when at least 3 trees share it; otherwise it joins a broader band or the undergrowth. Totals are rounded down to the nearest ten, and the order of the trees is shuffled every day. These numbers only ever change to protect families more. This site never receives anything finer than that file. When you choose Real, your browser asks login.333.eco for that file, so login.333.eco receives that request (your IP address and your browser's description), as any website does with a request, and handles it under its own privacy policy. What relatives confirm, and how login.333.eco keeps it, is in that service's own privacy policy, at legal.333.eco.
 
 ## What we keep about you
 
@@ -31,6 +31,7 @@ Nothing that names you. This site sets no cookies.
 | GitHub (GitHub Pages) | Hosts the site and keeps request logs |
 | Cloudflare | Counts visits (Web Analytics) and answers for the site's address |
 | thonly.org | Receives the visit beacon described above |
+| login.333.eco | Serves the Real file when you choose Real, and receives that request |
 
 ## Your choices
 
