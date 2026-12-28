@@ -12,7 +12,7 @@
 // twinkling at random, each light its own, never by tree; the B-Elves hiding and peeking.
 import * as THREE from "three";
 import { world, backdrop, tonsaySpot, TONSAY_SLOT, GEMS, LIGHT_R } from "../world.js";
-import { EMBLEM, EMBLEM_CENTER, EMBLEM_SIZE, TONSAY } from "../scene.js";
+import { EMBLEM, EMBLEM_CENTER, EMBLEM_SIZE, TONSAY, LOOK } from "../scene.js";
 
 /** The B-Emblem as a flat shape one unit across, centered on its ink (the brand's own path; M, L, C and Z only). */
 function emblemShape() {
@@ -28,11 +28,9 @@ function emblemShape() {
     return sh;
 }
 
-const SKY = { night: ["#0b1030", "#2d2f5e"], dawn: ["#7fa8e0", "#ffd9a8"], dusk: ["#5e7fc4", "#f6c48e"], day: ["#5d9be0", "#d8ecfb"] };
-const FIELD = { night: "#173226", day: "#6aa85c" };
 const LIGHTS = ["#ffd27a", "#ff8a8a", "#9fd3ff", "#ffe9a8"];
 const col = (c) => new THREE.Color(c);
-const ELEV = 0.5, ZMIN = 0.8, ZMAX = 4;
+const ELEV = 0.37, ZMIN = 0.8, ZMAX = 4;
 
 function rng(seed) { let h = 2166136261; for (const ch of seed) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } h >>>= 0; return () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 2 ** 32; }; }
 const texCircle = (inner, outer) => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, inner); r.addColorStop(1, outer); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
@@ -87,11 +85,12 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
     renderer.autoClear = false;
     box.appendChild(canvas);
     const glowTex = texCircle("rgba(255,246,216,.9)", "rgba(255,246,216,0)"), dotTex = texCircle("rgba(255,255,255,1)", "rgba(255,255,255,0)");
+    const gladeTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), r = g.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.45, "rgba(255,255,255,.8)"); r.addColorStop(0.75, "rgba(255,255,255,.38)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c); })();
     const glow = (x, y, z, size, opacity) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, depthWrite: false, transparent: true, opacity })); sp.position.set(x, y, z); sp.scale.setScalar(size); return sp; };
     const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 20000), ortho = new THREE.OrthographicCamera(0, 1, 0, -1, -1000, 1000);
     const target = new THREE.Vector3(0, 1.5, 0);
-    let file = file0, m = m0, w, s, night, field, scene = null, back = null, front = null, bd = null, tallest = 2, fitFov = 30, dist = 100, Wpx = 1, Hpx = 1, top = bands.top, bottom = bands.bottom;
-    const anim = { bots: [], lights: null, stars: [], tonsay: [], sun: null, elves: [], clouds: [], drops: null, rabbit: null, beam: null, treeElf: null, elfUp: null, tonsayGroup: null }; // what the frame loop moves
+    let file = file0, m = m0, w, s, night, look, key, shades = null, field, scene = null, back = null, front = null, bd = null, tallest = 2, fitFov = 30, dist = 100, Wpx = 1, Hpx = 1, top = bands.top, bottom = bands.bottom;
+    const anim = { bots: [], lights: null, stars: [], tonsay: [], sun: null, elves: [], clouds: [], drops: null, rabbit: null, beam: null, treeElf: null, elfUp: null, tonsayGroup: null, flies: null }; // what the frame loop moves
 
     // ── the beams (founder 2026-12-01): screen-space effects drawn over everything, a column of light, Tonsay's seven gems, a flash ──
     const fx = new THREE.Scene();
@@ -120,19 +119,48 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
     function buildForest() {
         disposeTree(scene);
         w = world(file, m); s = w.sky; night = s.night;
-        field = col(night ? FIELD.night : FIELD.day).lerp(col("#4a5568"), s.grey * 0.25);
+        look = LOOK[s.phase]; field = col(look.meadow[0]).lerp(col(look.meadow[1]), 0.45).lerp(col("#5d6b7a"), s.grey * 0.3);
         scene = new THREE.Scene();
-        scene.add(new THREE.HemisphereLight(night ? "#5a6a9a" : s.phase === "day" ? "#cfe6ff" : "#ffe2c4", night ? "#1a2a22" : "#3d5a2e", night ? 1.0 : 1.15));
-        const key = new THREE.DirectionalLight(night ? "#b8c6ff" : s.phase === "day" ? "#fff4dd" : "#ffcf9a", night ? 0.8 : s.grey ? 0.9 : 1.5);
-        const ld = s.sun ? [Math.cos(s.sun.el) * Math.cos(s.sun.az), Math.sin(s.sun.el), Math.cos(s.sun.el) * Math.sin(s.sun.az)] : [0.5, 0.6, -0.4];
-        key.position.set(ld[0] * 50, ld[1] * 50, ld[2] * 50); scene.add(key);
-        const disc = (r, color, y, kind) => { const d = new THREE.Mesh(new THREE.CircleGeometry(r, 72), new THREE.MeshBasicMaterial({ color })); d.rotation.x = -Math.PI / 2; d.position.y = y; d.userData.kind = kind; return d; };
-        scene.add(disc(w.path + 8, field, 0, "clearing"), disc(w.path + 1.4, field.clone().offsetHSL(0, 0.02, night ? 0.02 : 0.04), 0.01, "clearing"));
-        const ring = new THREE.Mesh(new THREE.RingGeometry(w.path - 0.5, w.path + 0.5, 96), new THREE.MeshBasicMaterial({ color: night ? "#3a3b2c" : "#cdbd8c" }));
-        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; ring.userData.kind = "path"; scene.add(ring);
+        scene.add(new THREE.HemisphereLight(night ? "#8fa3e6" : s.phase === "day" ? "#e4f4ff" : "#ffe6d2", night ? "#1f4a45" : "#6f9a4e", night ? 1.5 : s.grey ? 1.5 : 1.35));
+        // the light comes from where the sun or the moon is painted, so it stays with the viewer as the forest turns (frame())
+        key = new THREE.DirectionalLight(night ? "#cfd9ff" : s.phase === "day" ? "#fff1cf" : "#ffcb96", night ? 1.35 : s.grey ? 1.0 : 2.2);
+        scene.add(key, key.target);
+        const disc = (r, mat, y, kind) => { const d = new THREE.Mesh(new THREE.CircleGeometry(r, 72), mat); d.rotation.x = -Math.PI / 2; d.position.y = y; d.userData.kind = kind; d.renderOrder = -3; return d; };
+        // the glade: light in the middle, melting into the painted meadow at its edge (no rim, so no slab floating in a field)
+        scene.add(disc(w.path + 9, new THREE.MeshBasicMaterial({ map: gladeTex, color: look.glade, transparent: true, opacity: night ? 0.55 : s.grey ? 0.6 : 0.9, depthWrite: false }), 0, "clearing"));
+        for (const [r0, r1, o, y] of [[-0.95, 0.95, 0.3, 0.012], [-0.6, 0.6, night ? 0.55 : 0.9, 0.02]]) {
+            const ring = new THREE.Mesh(new THREE.RingGeometry(w.path + r0, w.path + r1, 120), new THREE.MeshBasicMaterial({ color: look.path, transparent: true, opacity: o, depthWrite: false }));
+            ring.rotation.x = -Math.PI / 2; ring.position.y = y; ring.renderOrder = -2; ring.userData.kind = "path"; scene.add(ring);
+        }
+        // a soft shade under every crown, the same dark for each, falling away from the light
+        {
+            const at = w.trees.map((t) => [t.x, t.z, t.crown * 1.25]).concat([[0, 0, w.humanity.crown * 1.15]], w.bushes.map((b) => [b.x, b.z, b.s * 1.5]));
+            shades = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: dotTex, color: night ? "#041518" : "#174a35", transparent: true, opacity: night ? 0.6 : s.grey ? 0.32 : 0.5, depthWrite: false }), at.length);
+            const mx = new THREE.Matrix4(); at.forEach(([x, z, r], i) => { mx.makeScale(r, 1, r); mx.setPosition(x, 0.04, z); shades.setMatrixAt(i, mx); });
+            shades.renderOrder = -1; shades.raycast = () => {}; scene.add(shades);
+        }
+        // the meadow (world.js): flowers beyond the path, lamps beside it, fireflies by night; always the same number
+        {
+            const F = w.meadow.flowers, im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.13, 0), new THREE.MeshLambertMaterial({ flatShading: true }), F.length), mx = new THREE.Matrix4(), hues = ["#fff6e6", "#ffd05e", "#f58fae", "#c9a7f0", "#ff9a6b"];
+            F.forEach(([a, k, tone], i) => { const d = w.path + 1.7 + k * 7.5, sc = 0.7 + tone * 0.9; mx.makeScale(sc, sc, sc); mx.setPosition(Math.cos(a) * d, 0.16 * sc, Math.sin(a) * d); im.setMatrixAt(i, mx); im.setColorAt(i, col(hues[(i + Math.floor(a * 1.6)) % 5]).multiplyScalar(night ? 0.55 : 1)); });
+            im.raycast = () => {}; scene.add(im);
+            const postM = new THREE.MeshLambertMaterial({ color: night ? "#5b4a3c" : "#8a6a4a" }), capM = new THREE.MeshLambertMaterial({ color: "#b5483a" }), litM = new THREE.MeshBasicMaterial({ color: night ? "#ffe2a0" : "#fff3d6" });
+            for (const a of w.meadow.lamps) {
+                const g = new THREE.Group(), add = (geo, mat, y, x = 0) => { const q = new THREE.Mesh(geo, mat); q.position.set(x, y, 0); g.add(q); return q; };
+                add(new THREE.CylinderGeometry(0.06, 0.08, 1.7, 6), postM, 0.85); add(new THREE.CapsuleGeometry(0.17, 0.12, 3, 10), litM, 1.78); add(new THREE.ConeGeometry(0.3, 0.22, 8), capM, 2.08);
+                if (night) { { const gl = glow(0, 1.78, 0, 3.4, 0.75); gl.material.color.set("#ffc46b"); gl.material.blending = THREE.AdditiveBlending; g.add(gl); } const pool = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 5.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: "#ffc873", transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending })); pool.position.y = 0.05; g.add(pool); }
+                g.position.set(Math.cos(a) * (w.path + 1.05), 0, Math.sin(a) * (w.path + 1.05)); g.traverse((o) => { o.raycast = () => {}; }); scene.add(g);
+            }
+            anim.flies = null;
+            if (night) {
+                const fg = new THREE.BufferGeometry(), N = w.meadow.fireflies; fg.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(N.length * 3), 3));
+                const pt = new THREE.Points(fg, new THREE.PointsMaterial({ map: dotTex, color: "#ffe08a", size: (box.clientWidth < 600 ? 5 : 9) * Math.min(devicePixelRatio || 1, 1.75), sizeAttenuation: false, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+                pt.frustumCulled = false; pt.raycast = () => {}; scene.add(pt); anim.flies = { pt, at: N.map(([a, k, tone]) => ({ a, d: k * (w.path + 5), h: 0.6 + tone * 3.4, p: tone * 20 })) };
+            }
+        }
 
-        const lit = night ? 0.8 : 1, trunkM = new THREE.MeshLambertMaterial({ color: night ? "#3d2d22" : "#6b4a33" });
-        const leaf = new Map(), mat = (hue, k) => { const id = `${hue}|${k}`; if (!leaf.has(id)) leaf.set(id, new THREE.MeshLambertMaterial({ color: new THREE.Color().setHSL(hue / 360, (42 + k * 6) / 100, ((30 + k * 7) * lit) / 100), flatShading: true })); return leaf.get(id); };
+        const lit = night ? 0.86 : 1.12, trunkM = new THREE.MeshLambertMaterial({ color: night ? "#6b5243" : "#8a5f42", flatShading: true });
+        const leaf = new Map(), mat = (hue, k) => { const id = `${hue}|${k}`; if (!leaf.has(id)) leaf.set(id, new THREE.MeshLambertMaterial({ color: new THREE.Color().setHSL(hue / 360, (44 + k * 4) / 100, ((29 + k * 6.5) * lit) / 100), flatShading: true })); return leaf.get(id); };
         const geo = new Map(), cached = (id, make) => { if (!geo.has(id)) geo.set(id, make()); return geo.get(id); };
         tallest = 2;
         for (const t of w.trees) {
@@ -147,9 +175,13 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         // The Tree of Humanity: a broad, many-crowned tree of a warmer green; the same tree over any forest.
         {
             const g = new THREE.Group(); g.userData = { kind: "humanity" };
-            const H = w.humanity, trunk = new THREE.Mesh(new THREE.CylinderGeometry(H.trunk.r0, H.trunk.r1, H.trunk.h, 9), trunkM); trunk.position.y = H.trunk.h / 2; g.add(trunk);
-            const warm = (k) => new THREE.MeshLambertMaterial({ color: new THREE.Color().setHSL((96 + k * 6) / 360, 0.5, ((34 + k * 7) * lit) / 100), flatShading: true });
-            H.crowns.forEach(([x, y, z, r], i) => { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), warm([0, 0, 0, 1, 1, 2, 2, 3][i] ?? 1)); c.position.set(x, y, z); g.add(c); });
+            const H = w.humanity, k0 = H.scale;
+            // roots and boughs, so the crown is carried
+            for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2 + 0.3, root = new THREE.Mesh(new THREE.ConeGeometry(0.24 * k0, 1.7 * k0, 5), trunkM); root.position.set(Math.cos(a) * 0.72 * k0, 0.3 * k0, Math.sin(a) * 0.72 * k0); root.rotation.set(Math.sin(a) * -0.95, 0, Math.cos(a) * 0.95); g.add(root); }
+            for (const [x, y, z] of H.crowns.slice(1, 5)) { const from = new THREE.Vector3(0, H.trunk.h * 0.62, 0), to = new THREE.Vector3(x, y, z), d = to.clone().sub(from), bough = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * k0, 0.3 * k0, d.length(), 6), trunkM); bough.position.copy(from).addScaledVector(d, 0.5); bough.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.add(bough); }
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(H.trunk.r0, H.trunk.r1, H.trunk.h, 9), trunkM); trunk.position.y = H.trunk.h / 2; g.add(trunk);
+            const warm = (k) => new THREE.MeshLambertMaterial({ color: new THREE.Color().setHSL((84 + k * 5) / 360, 0.52, ((35 + k * 6) * lit) / 100), flatShading: true });
+            H.crowns.forEach(([x, y, z, r], i) => { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), warm([1, 0, 0, 0, 0, 1, 1, 2, 2, 3][i] ?? 1)); c.position.set(x, y, z); g.add(c); });
             scene.add(g);
         }
         // Christmas: seven lights on every tree (the Tree of Humanity too), one size; each twinkles at its own random pace, never by tree.
@@ -160,11 +192,18 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
             const im = new THREE.InstancedMesh(new THREE.ShapeGeometry(emblemShape(), 6), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), list.length), mtx = new THREE.Matrix4(), r = rng(`lights|${list.length}`);
             const base = [], pace = [], q = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1), nrm = new THREE.Vector3(), size = new THREE.Vector3(LIGHT_R * 2.4, LIGHT_R * 2.4, 1);
             list.forEach(([x, y, z, nx, ny, nz, k], i) => { q.setFromUnitVectors(zAxis, nrm.set(nx, ny, nz)); mtx.compose(new THREE.Vector3(x, y, z), q, size); im.setMatrixAt(i, mtx); base.push(col(LIGHTS[(k + i) % 4])); im.setColorAt(i, base[i]); pace.push([0.6 + r() * 1.8, r() * Math.PI * 2]); });
-            im.userData.kind = "lights"; scene.add(im); anim.lights = { im, base, pace, tmp: new THREE.Color() };
+            im.userData.kind = "lights"; scene.add(im);
+            // by night each light has its own small glow, the same on every tree
+            let halo = null;
+            if (night) {
+                const hg = new THREE.BufferGeometry(); hg.setAttribute("position", new THREE.Float32BufferAttribute(list.flatMap(([x, y, z, nx, ny, nz]) => [x + nx * 0.12, y + ny * 0.12, z + nz * 0.12]), 3)); hg.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(list.length * 3), 3));
+                halo = new THREE.Points(hg, new THREE.PointsMaterial({ map: dotTex, vertexColors: true, size: 1.5, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); halo.raycast = () => {}; scene.add(halo);
+            }
+            anim.lights = { im, base, pace, halo, tmp: new THREE.Color() };
         }
         if (w.bushes.length) {
             const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), w.bushes.length), mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
-            w.bushes.forEach((b, i) => { sc.set(b.s, b.s * 0.75, b.s); mtx.compose(new THREE.Vector3(b.x, b.s * 0.55, b.z), q, sc); im.setMatrixAt(i, mtx); im.setColorAt(i, col(night ? (b.tone > 0.5 ? "#3b7a55" : "#336b4a") : b.tone > 0.5 ? "#5fa557" : "#4e9449")); });
+            w.bushes.forEach((b, i) => { sc.set(b.s, b.s * 0.75, b.s); mtx.compose(new THREE.Vector3(b.x, b.s * 0.55, b.z), q, sc); im.setMatrixAt(i, mtx); im.setColorAt(i, col(night ? (b.tone > 0.5 ? "#4c9a72" : "#3f8566") : b.tone > 0.5 ? "#79bf62" : "#5fae5a")); });
             im.userData.kind = "undergrowth"; scene.add(im);
         }
         // The B-Bots™: small round caretakers on the path; a broom by day, a lantern by night (its light pulses); no heart drawn on them.
@@ -259,8 +298,7 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         bd = backdrop(m, Wpx, Hpx, top, bottom);
         back = new THREE.Scene(); front = new THREE.Scene();
         ortho.left = 0; ortho.right = Wpx; ortho.top = 0; ortho.bottom = -Hpx; ortho.updateProjectionMatrix();
-        const [skyTop, skyHor] = SKY[bd.phase], grey = col("#4a5568");
-        const tc = col(skyTop).lerp(grey, bd.grey), hc = col(skyHor).lerp(grey, bd.grey * 0.8);
+        const L = LOOK[bd.phase], grey = col(bd.night ? "#4a5568" : "#9aa8ba"), wet = (c, k = 1) => col(c).lerp(grey, bd.grey * k), midY = top + (bd.horizon - top) * 0.35;
         const band = (y0, y1, c0, c1, kind) => {
             const g = new THREE.BufferGeometry();
             g.setAttribute("position", new THREE.Float32BufferAttribute([0, -y0, -500, Wpx, -y0, -500, 0, -y1, -500, Wpx, -y1, -500], 3));
@@ -270,7 +308,24 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
             mm.userData.kind = kind;
             return mm;
         };
-        back.add(band(0, bd.horizon, tc, hc, "sky"), band(bd.horizon, Hpx, field, field.clone().multiplyScalar(0.85), "clearing"));
+        back.add(band(0, midY, wet(L.sky[0]), wet(L.sky[1]), "sky"), band(midY, bd.horizon + 2, wet(L.sky[1]), wet(L.sky[2], 0.8), "sky"), band(bd.horizon, Hpx, wet(L.meadow[0], 0.5), wet(L.meadow[1], 0.5), "clearing"));
+        back.children[back.children.length - 1].position.z = 330; // drawn at -500, so -170: the meadow hides the foot of the sun's and the moon's glow
+        // the hills (z -180, behind the clouds, in front of the sun and the moon), a little mist at their feet
+        bd.hills.forEach((pts, i) => {
+            const sh = new THREE.Shape(); sh.moveTo(-2, -bd.horizon - 3); for (const [x, y] of pts) sh.lineTo(x, -y); sh.lineTo(Wpx + 2, -bd.horizon - 3);
+            const hill = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: wet(L.hills[i], i === 2 ? 0.5 : 0.7), side: THREE.DoubleSide })); hill.position.z = -180 + i * 4; hill.userData.kind = "sky"; back.add(hill);
+        });
+        {
+            const mistH = Math.max(34, (bd.horizon - top) * 0.42), g = new THREE.BufferGeometry(), c = col(L.sky[2]), y0 = bd.horizon - mistH * 0.62, y1 = bd.horizon + 1, y2 = bd.horizon + mistH;
+            g.setAttribute("position", new THREE.Float32BufferAttribute([0, -y0, 0, Wpx, -y0, 0, 0, -y1, 0, Wpx, -y1, 0, 0, -y2, 0, Wpx, -y2, 0], 3)); g.setAttribute("color", new THREE.Float32BufferAttribute([0, 0, 0.55, 0.55, 0, 0].flatMap((a) => [c.r, c.g, c.b, a]), 4)); g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]);
+            const mist = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: bd.night ? 0.55 : 0.9, depthWrite: false, side: THREE.DoubleSide })); mist.position.z = -160; mist.raycast = () => {}; back.add(mist);
+        }
+        // tufts of grass across the painted meadow, by the screen alone
+        {
+            const r = rng("tufts"), v = [], n = Math.round(Wpx / 7), h = Hpx - bd.horizon;
+            for (let i = 0; i < n; i++) { const k = 0.1 + r() * 0.9, x = r() * Wpx, y = bd.horizon + h * k, q = 3 + k * 7; for (const dx of [-0.6, 0, 0.6]) v.push(x, -y, 0, x + dx * q, -y + q * (dx ? 0.8 : 1.1), 0); }
+            const tuft = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(v, 3)), new THREE.LineBasicMaterial({ color: bd.night ? "#3f7f70" : "#4f9a57", transparent: true, opacity: 0.55 })); tuft.position.z = -150; tuft.raycast = () => {}; back.add(tuft);
+        }
         // the stars (z -400), in four groups that twinkle at their own paces
         anim.stars = [];
         if (bd.stars.length) for (let k = 0; k < 4; k++) {
@@ -302,7 +357,7 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
                 rays.add(r);
             }
             G.add(rays);
-            const disc = new THREE.Mesh(new THREE.CircleGeometry(bd.sun.r, 40), new THREE.MeshBasicMaterial({ color: bd.phase === "day" ? "#ffe28a" : "#ffc46b" }));
+            const disc = new THREE.Mesh(new THREE.CircleGeometry(bd.sun.r, 40), new THREE.MeshBasicMaterial({ color: L.sun }));
             disc.position.z = 1;
             G.add(disc);
             back.add(G);
@@ -313,7 +368,7 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         else if (anim.linger) back.add((anim.linger.g = moonGroup(anim.linger.mo, anim.linger.elves))); // dawn: the moon stays until the beams are done
         // the clouds (z -60, in front of the stars, the sun and the moon), crossing the sky and coming round again
         anim.clouds = [];
-        const puff = new THREE.SphereGeometry(1, 16, 12), cm = new THREE.MeshLambertMaterial({ color: night ? (bd.grey ? "#3b4160" : "#4a5078") : bd.grey ? (bd.grey > 0.4 ? "#8a93a3" : "#c7ced8") : "#ffffff" });
+        const puff = new THREE.SphereGeometry(1, 16, 12), cloudC = night ? (bd.grey ? "#4a5178" : "#5d6aa8") : bd.grey ? (bd.grey > 0.4 ? "#a3aebd" : "#d3dbe4") : "#ffffff", cm = new THREE.MeshLambertMaterial({ color: cloudC, emissive: cloudC, emissiveIntensity: night ? 0.25 : 0.5 });
         for (const c of bd.clouds) {
             const s0 = 34 * c.k, cg = new THREE.Group();
             cg.userData.kind = "cloud";
@@ -521,6 +576,12 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
         if (!drag && !pinch && now > resumeAt && !zoomed()) az += dt * 0.05; // the slow drift, paused while zoomed in (a panned view stays put)
         camera.position.set(target.x + Math.cos(ELEV) * Math.cos(az) * dist, target.y + Math.sin(ELEV) * dist, target.z + Math.cos(ELEV) * Math.sin(az) * dist);
         camera.lookAt(target);
+        {
+            const mo = bd.sun || bd.moon, side = mo ? (mo.x / Wpx) * 2 - 1 : 0.4, r = az - Math.PI / 2, up = bd.sun ? 0.75 : 0.95; // behind the forest a little, on the sun's or the moon's side
+            const lx = Math.cos(az) * 0.35 - Math.cos(r) * side * -0.9, lz = Math.sin(az) * 0.35 - Math.sin(r) * side * -0.9;
+            key.position.set(lx * 50, up * 50, lz * 50); if (shades) shades.position.set(-lx * 0.7, 0, -lz * 0.7);
+        }
+        if (anim.flies) { const P = anim.flies.pt.geometry.attributes.position; anim.flies.at.forEach((f, i) => P.setXYZ(i, Math.cos(f.a + Math.sin(t * 0.11 + f.p) * 0.12) * f.d, f.h + Math.sin(t * 0.6 + f.p) * 0.5, Math.sin(f.a + Math.sin(t * 0.11 + f.p) * 0.12) * f.d)); P.needsUpdate = true; anim.flies.pt.material.opacity = 0.55 + 0.3 * Math.sin(t * 1.4); }
         for (const b of anim.bots) {
             const a = b.a0 + t * b.speed * 6;
             b.g.position.set(Math.cos(a) * b.ring, Math.abs(Math.sin(t * 3 + b.a0)) * 0.04, Math.sin(a) * b.ring);
@@ -528,8 +589,9 @@ export function mount(box, file0, m0, bands, onFirstFrame, onPick) {
             if (b.lamp) { const p = 0.5 + 0.5 * Math.sin(t * 2.2 + b.lamp.phase); b.lamp.pl.intensity = 1.4 + 1.8 * p; b.lamp.halo.material.opacity = 0.45 + 0.45 * p; }
         }
         if (anim.lights) {
-            const { im, base, pace, tmp: c } = anim.lights;
-            for (let i = 0; i < base.length; i++) { const v = 0.5 + 0.5 * Math.sin(t * pace[i][0] * 2.4 + pace[i][1]); im.setColorAt(i, c.copy(base[i]).multiplyScalar(0.55 + 0.6 * v * v)); }
+            const { im, base, pace, halo, tmp: c } = anim.lights;
+            for (let i = 0; i < base.length; i++) { const v = 0.5 + 0.5 * Math.sin(t * pace[i][0] * 2.4 + pace[i][1]); im.setColorAt(i, c.copy(base[i]).multiplyScalar(0.55 + 0.6 * v * v)); if (halo) halo.geometry.attributes.color.setXYZ(i, c.r, c.g, c.b); }
+            if (halo) halo.geometry.attributes.color.needsUpdate = true;
             im.instanceColor.needsUpdate = true;
         }
         for (const st of anim.stars) st.p.material.opacity = 0.5 + 0.45 * (0.5 + 0.5 * Math.sin(t * st.pace + st.phase));

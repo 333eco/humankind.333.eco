@@ -3,65 +3,83 @@
 html[data-lang=en] [data-l=km], html[data-lang=km] [data-l=en] { display: none !important; }
 .km { font-family: var(--font-khmer); line-height: 1.7; }
 body { display: block; }
-.wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
-header { gap: 12px; }
-.share { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-pill);
+.wrap { max-width: 1248px; margin: 0 auto; padding: 0 12px; }
+/* The bar: the same white bar as every front door, floating over the sky.
+   ⛔ keep will-change on it: Chrome on Android left old pixels over a bar that shares a layer with a moving mark. */
+.first-top header { will-change: transform; min-height: 56px; margin: 12px 0 0; padding: 8px 10px 8px 20px; gap: 12px; border-radius: 28px; background: var(--surface); box-shadow: var(--panel); text-align: left; }
+@media (max-width: 560px) { .first-top header { min-height: 48px; padding: 7px 9px 7px 16px; } }
+.share { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-pill);
     background: none; color: var(--ink); font: inherit; font-size: var(--fs-14); cursor: pointer; }
 .share svg { width: 16px; height: 16px; }
-@media (max-width: 420px) { .share .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .share { padding: 0 10px; } }
-.draft { color: var(--ink-dim); font-size: var(--fs-14); margin: 0 0 4px; }
+@media (max-width: 560px) { .share .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .share { height: 28px; padding: 0 10px; } }
+.draft { font-size: var(--fs-14); margin: 10px 0 -6px; }
 
 /* ⚠️ `.forest-first`: hb.css (shared, byte-identical) already styles a first-screen class of its own (centered, padded); never reuse it.
-   ── the first screen: the scene fills it (100svh, so a phone's toolbars never resize it); the words keep two frosted bands ── */
-.forest-first { position: relative; height: 100vh; height: 100svh; min-height: 420px; overflow: hidden; background: #0b1030; }
+   ── the first screen: the scene fills it (100svh, so a phone's toolbars never resize it); the words keep two bands ── */
+.forest-first { position: relative; height: 100vh; height: 100svh; min-height: 420px; overflow: hidden; background: #a9d9b8; }
 .scene { position: absolute; inset: 0; margin: 0; line-height: 0; }
 .scene svg { display: block; width: 100%; height: auto; }
 /* 3D: the canvas covers the first screen and fades in over the flat drawing once its first frame is drawn. */
 .scene canvas.forest3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .6s; }
 .scene.three canvas.forest3d { opacity: 1; }
 .scene.three .flat { visibility: hidden; }
-.first-top { position: absolute; inset: 0 0 auto; padding-bottom: 14px; background: color-mix(in oklab, var(--bg) 90%, transparent);
-    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-.first-top { text-align: center; }
-.first-top header { text-align: left; }
-.first-top h1 { font-size: var(--fs-title); line-height: 1.2; margin: 2px 0 6px; letter-spacing: -.01em; }
-.first-top .lede { margin: 0 auto; max-width: 46em; color: var(--ink); font-size: var(--fs-16); line-height: 1.45; }
-@media (min-width: 1024px) { :root { --fs-title: var(--fs-40); } .first-top .lede { font-size: var(--fs-20); } }
-.first-bot { position: absolute; inset: auto 0 0; padding: 0 0 14px; }
+/* The title stands on the open sky, so its ink is the sky's (page.js sets data-phase from the clock), never the theme's. The band lets a
+   drag through to the forest; only its bar answers. */
+.first-top { position: absolute; inset: 0 0 auto; padding-bottom: 8px; text-align: center; color: #12303a; pointer-events: none; }
+.first-top header { pointer-events: auto; }
+.forest-first[data-phase=night] { background: #1c3a52; }
+.forest-first[data-phase=night] .first-top { color: #fff; }
+.first-top h1 { font-size: var(--fs-title); line-height: 1.15; margin: 18px 12px 4px; }
+.first-top .lede { margin: 0 auto; padding: 0 12px; max-width: 46em; color: inherit; font-size: var(--fs-16); line-height: 1.45; text-wrap: balance; }
+@media (min-width: 1024px) { :root { --fs-title: var(--fs-40); } }
+.first-bot { position: absolute; inset: auto 0 0; padding: 0 0 12px; pointer-events: none; }
+.first-bot .card, .dock { pointer-events: auto; }
 /* The card (founder 2026-11-30): what was tapped, explained; and the sample line, which never leaves while it is set (login SPEC §11.5). */
-.card { margin: 0 auto 8px; padding: 10px 14px; border-radius: var(--r); border: 1px solid var(--edge); color: var(--ink); max-width: 46em;
-    background: color-mix(in oklab, var(--bg) 86%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.card { width: fit-content; max-width: min(46em, 100%); margin: 0 auto 8px; padding: 9px 20px; border-radius: 22px; color: var(--ink); }
 .card p { margin: 0; font-size: var(--fs-16); }
 .card .sample { text-align: center; }
-.card .what { display: flex; gap: 10px; align-items: flex-start; }
-.card .what:not([hidden]) + .sample:not([hidden]) { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.card .what { display: flex; gap: 10px; align-items: flex-start; padding-top: 4px; }
+.card .what:not([hidden]) + .sample:not([hidden]), .card .what:not([hidden]) ~ .sample:not([hidden]) { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 #what-text { flex: 1; }
 .card .x { flex: none; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-pill);
     border: 1px solid var(--line-strong); background: none; color: var(--ink); font: inherit; font-size: var(--fs-16); line-height: 1; cursor: pointer; }
+/* The dock: every control in one white panel. */
+.dock { display: flex; flex-direction: column; gap: 8px; max-width: 34rem; margin: 0 auto; padding: 10px; border-radius: 28px; background: var(--surface); box-shadow: var(--panel); }
 /* The timeline: one day at a time, each day its own file. */
-.tl { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
-.tl input[type=range] { flex: 1; min-width: 0; height: 28px; font-size: var(--fs-16); accent-color: var(--accent); }
-.tl-day { font-size: var(--fs-14); white-space: nowrap; min-width: 5em; text-align: center; padding: 6px 10px; border-radius: var(--r-pill); color: var(--ink);
-    background: color-mix(in oklab, var(--bg) 82%, transparent); }
+.tl { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tl[hidden] { display: none; }
+.tl input[type=range] { flex: 1; min-width: 0; height: 28px; margin: 0; font-size: var(--fs-16); accent-color: var(--accent); }
+.tl-day { font-size: var(--fs-14); white-space: nowrap; min-width: 4.4em; text-align: center; color: var(--ink-dim); }
 #play .when-pause, #play.on .when-play { display: none; }
 #play.on .when-pause { display: inline; }
 .first-ctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.ctl-line { margin: 0 0 8px; justify-content: center; }
+.ctl-line { justify-content: center; } /* the two switches, Imagined/Real and Day/Night, on a line of their own (founder 2026-12-01) */
 /* "About this forest" glides down to the words (founder 2026-12-01); never for someone who asked for less motion */
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } } /* the two switches, Imagined/Real and Day/Night, on a line of their own (founder 2026-12-01) */
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 .first-ctl .spacer { flex: 1; }
 .pill svg, .ctl-seg svg { width: 18px; height: 18px; flex: none; }
-.pill.icon { padding: 0 10px; }
+.pill.icon { padding: 0 10px; min-width: 40px; justify-content: center; }
 .pill[aria-pressed=true], .ctl-seg button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
-.ctl-seg { height: 36px; background: color-mix(in oklab, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-.ctl-seg button { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink); font: inherit; font-size: var(--fs-14); cursor: pointer; }
+.ctl-seg { height: 38px; padding: 2px; }
+.ctl-seg button { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink); font: inherit; font-size: var(--fs-14); cursor: pointer; }
 .zoom { display: inline-flex; gap: 6px; }
 @media (hover: none) { .zoom { display: none !important; } }
 /* On a phone the controls are icons, their words for screen readers; from 600 px the words show. */
 @media (max-width: 599px) { .first-ctl .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
-.pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--line-strong);
-    background: color-mix(in oklab, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-    color: var(--ink); font: inherit; font-size: var(--fs-14); text-decoration: none; cursor: pointer; white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--line-strong);
+    background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-14); text-decoration: none; cursor: pointer; white-space: nowrap; }
+@media (max-width: 359px) { .pill.icon { min-width: 0; padding: 0 8px; } .first-ctl { gap: 5px; } .zoom { gap: 5px; } .dock { padding: 8px; } }
+@media (min-width: 600px) and (max-width: 1099px) { .dock { max-width: 46rem; } }
+/* On a desktop the timeline sits between the weather and the view, on their line, so the forest gets the room. */
+@media (min-width: 1100px) {
+    .dock { display: grid; grid-template-columns: repeat(3, auto) minmax(0, 1fr) repeat(3, auto); gap: 8px 6px; max-width: none; align-items: center; }
+    .dock .ctl-line { grid-column: 1 / -1; grid-row: 1; }
+    .dock .first-ctl:not(.ctl-line) { display: contents; }
+    .dock .first-ctl:not(.ctl-line) > * { grid-row: 2; }
+    .dock .tl { grid-column: 4; grid-row: 2; margin: 0 14px; }
+    .dock .spacer { grid-column: 4; }
+    .dock #zoom { grid-column: 5; } .dock .about-link { grid-column: 6; } .dock #full { grid-column: 7; }
+}
 /* The label wrappers take no box of their own (display: contents), so a phone's icon-only button has no empty flex item beside its icon
    and the icon sits centered (founder 2026-11-30: "on mobile, the fullscreen icon is not centered"). */
 #full .on-in, #full .on-out { display: contents; }
@@ -74,9 +92,42 @@ header { gap: 12px; }
 html.no-scroll, html.no-scroll body { overflow: hidden; }
 .forest-first.is-full .first-top, .forest-first.is-full .about-link { display: none; }
 
-/* ── below the first screen ── */
-.how { margin: 24px 0 0; max-width: 46em; color: var(--ink); }
-.colophon { color: var(--ink-dim); font-size: var(--fs-14); margin: 14px 0 0; max-width: 46em; }
-footer p { max-width: none; }
-footer { margin-bottom: 40px; padding-bottom: env(safe-area-inset-bottom); }
-.foot-row { flex-direction: row; flex-wrap: wrap; justify-content: space-between; gap: 10px; text-align: left; }
+/* ── below the first screen: what is in the forest, each with its own small drawing (art/cards.mjs) ── */
+#about { padding-top: 12px; padding-bottom: 12px; }
+.rooms { display: grid; gap: 12px; }
+@media (min-width: 640px) { .rooms { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1000px) { .rooms { grid-template-columns: repeat(3, 1fr); } }
+.room { border-radius: 28px; overflow: hidden; background: var(--surface); box-shadow: var(--panel); }
+.room > svg { display: block; width: 100%; height: auto; }
+.room h2 { margin: 18px 24px 4px; }
+.room p { margin: 0 24px 22px; font-size: var(--fs-14); color: var(--ink-dim); text-wrap: pretty; }
+.more-notes { margin: 12px 0; padding: 20px 24px; border-radius: 28px; background: var(--surface); box-shadow: var(--panel); display: grid; gap: 6px 32px; align-items: baseline; }
+@media (min-width: 860px) { .more-notes { grid-template-columns: 1fr 1fr; } }
+.colophon { color: var(--ink-dim); font-size: var(--fs-14); margin: 0; text-wrap: pretty; }
+.colophon a { display: inline-block; padding: 3px 0; }
+footer { margin: 0; padding: 20px 24px calc(20px + env(safe-area-inset-bottom)); border-radius: 28px; background: var(--surface); box-shadow: var(--panel); color: var(--ink-dim); }
+footer p { max-width: 62rem; margin-left: auto; margin-right: auto; }
+footer a { display: inline-block; padding: 3px 0; color: inherit; }
+/* the card drawings' colors: the same places by day and, in the dark theme, by night */
+.rooms { --k1: #a6dfee; --k2: #fbf1d4; --h1: #a7cdd4; --h2: #8fc9a4; --m1: #a3d583; --m2: #58a763; --sun: #ffd873; --cloud: #ffffff; --shade: #12402f; --stem: #4c9455; --trunk: #8a5f42; --path: #f0dcab;
+    --p1: #57b06c; --p2: #358a5c; --p3: #86bf5c; --l1: #6fb457; --l2: #96cf69; --l3: #b3dc7a; --g1: #67993f; --g2: #83b34c; --g3: #a8cf62;
+    --vi: #7a5bb0; --vi2: #5d4391; --gold: #f2b84b; --rose: #d9536f; --rose2: #b23c58; --teal: #2f9c95; --teal2: #1f7670; --cream: #fff4df; --cream2: #e2cfae; --rim: #ffe9b8; --iron: #2b2d3a; --mat: #e8c98d; --mat2: #c79a56; --sar: #a8434f; --sar2: #842f3c; --sar3: #3f5f9e; --sar4: #2d467a; }
+.c-night { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .rooms { --k1: #0d1640; --k2: #43509a; --h1: #2f3d78; --h2: #25406a; --m1: #23595a; --m2: #0f302f; --cloud: #5d6aa8; --shade: #020c10; --stem: #3f8570; --trunk: #6b5243; --path: #8f866a;
+    --p1: #37806a; --p2: #256156; --p3: #4b8f63; --l1: #3a7d5a; --l2: #54976a; --l3: #6aa874; --g1: #33614c; --g2: #42755a; --g3: #5a9270; --rim: #aebdf0; --mat: #a48a63; --mat2: #7c6440; --cream: #cfc9c6; --cream2: #a79fa3; }
+  :root:not([data-theme=light]) .c-night { display: inline; } :root:not([data-theme=light]) .c-day { display: none; } }
+:root[data-theme=dark] .rooms { --k1: #0d1640; --k2: #43509a; --h1: #2f3d78; --h2: #25406a; --m1: #23595a; --m2: #0f302f; --cloud: #5d6aa8; --shade: #020c10; --stem: #3f8570; --trunk: #6b5243; --path: #8f866a;
+    --p1: #37806a; --p2: #256156; --p3: #4b8f63; --l1: #3a7d5a; --l2: #54976a; --l3: #6aa874; --g1: #33614c; --g2: #42755a; --g3: #5a9270; --rim: #aebdf0; --mat: #a48a63; --mat2: #7c6440; --cream: #cfc9c6; --cream2: #a79fa3; }
+:root[data-theme=dark] .c-night { display: inline; } :root[data-theme=dark] .c-day { display: none; }
+.defs { position: absolute; }
+.c-tw { animation: c-tw 3.4s ease-in-out infinite alternate; } .c-drift { animation: c-drift 40s ease-in-out infinite; } .c-bob { animation: c-bob 5s ease-in-out infinite; }
+.c-nod { transform-box: fill-box; transform-origin: 40% 100%; animation: c-nod 5.6s ease-in-out infinite; } .c-tap { animation: c-tap 3.6s ease-in-out infinite; }
+.c-ring { transform-box: fill-box; transform-origin: 50% 50%; animation: c-ring 3.6s ease-out infinite; } .c-fly { animation: c-fly 9s ease-in-out infinite; } .c-flap { animation: c-flap .5s ease-in-out infinite alternate; }
+.c-hop { animation: c-hop 2.8s ease-in-out infinite; } .c-sweep { transform-origin: -6px -52px; animation: c-sweep 2.2s ease-in-out infinite; }
+.c-hour { animation: c-turn 96s linear infinite; } .c-minute { animation: c-turn 8s linear infinite; }
+.c-d1 { animation-delay: -.7s; } .c-d2 { animation-delay: -1.4s; } .c-d3 { animation-delay: -2.1s; } .c-d4 { animation-delay: -2.8s; } .c-d5 { animation-delay: -3.5s; } .c-d6 { animation-delay: -4.2s; } .c-d7 { animation-delay: -4.9s; } .c-d8 { animation-delay: -5.6s; }
+@keyframes c-tw { to { opacity: .35; } } @keyframes c-drift { 50% { transform: translateX(26px); } } @keyframes c-bob { 50% { transform: translateY(-3px); } } @keyframes c-nod { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.8deg); } }
+@keyframes c-tap { 0%, 34%, 100% { transform: translate(-9px, 9px); } 46%, 62% { transform: none; } } @keyframes c-ring { 0%, 44% { transform: scale(.8); opacity: 0; } 50% { opacity: .9; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes c-fly { 50% { transform: translate(22px, -16px); } } @keyframes c-flap { to { transform: scaleX(.5); } } @keyframes c-hop { 0%, 40%, 100% { transform: none; } 20% { transform: translate(6px, -20px); } }
+@keyframes c-sweep { 50% { transform: rotate(-9deg); } } @keyframes c-turn { from { transform: rotate(-60deg); } to { transform: rotate(300deg); } }
+@media (prefers-reduced-motion: reduce) { .rooms * { animation: none !important; } .c-hour { transform: rotate(-60deg); } .c-minute { transform: rotate(60deg); } }

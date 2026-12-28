@@ -13,6 +13,25 @@ export const EMBLEM = "M3.9743 20.0257L3.8824 18.0670C3.5430 11.1232 3.3167 6.54
 export const EMBLEM_CENTER = [12.72, 11.28], EMBLEM_SIZE = 18;
 /** The Tree of Humanity's size, from the published count of families alone: log-scaled, no top (founder 2026-11-30). */
 export const humanityScale = (families) => 1 + 0.35 * Math.log10(1 + Math.max(0, families) / 10);
+/** THE LOOK, one palette for the flat drawing and the 3D view, by the hour alone: the sky (top, middle, at the horizon), the hills (far,
+ *  middle, near), the meadow (at the horizon, at the front), the glade the families stand in, the path, and the ink of words over the sky. */
+export const LOOK = {
+    night: { sky: ["#0a1136", "#1d2760", "#4a5596"], hills: ["#2f3d78", "#25406a", "#1f4f49"], meadow: ["#1f4f49", "#0e2a28"], glade: "#3f8067", path: "#8a7f63", sun: "#f6e7b8" },
+    dawn: { sky: ["#a9cbef", "#f7d6c4", "#ffeac2"], hills: ["#c3b4cf", "#a9b7bd", "#a9cf8c"], meadow: ["#a9cf8c", "#5f9f68"], glade: "#dbe7a0", path: "#eed9aa", sun: "#ffcf7a" },
+    day: { sky: ["#9ddcec", "#d2efe9", "#fdf3d3"], hills: ["#a7cdd4", "#8fc4b0", "#98d07f"], meadow: ["#98d07f", "#4f9e5e"], glade: "#c9e88f", path: "#f0dcab", sun: "#ffe28a" },
+    dusk: { sky: ["#b7b4ea", "#f6bfae", "#ffdf9f"], hills: ["#b08fc0", "#9a8cb4", "#a3bb78"], meadow: ["#a3bb78", "#55905f"], glade: "#e6d98c", path: "#f0cf9c", sun: "#ffbf66" },
+};
+export const phaseOf = (hour) => (hour < 6 || hour >= 18 ? "night" : hour < 8.5 ? "dawn" : hour >= 16 ? "dusk" : "day");
+/** A star is drawn only where no word is: below the title's band, or well to either side of it. By the screen alone. */
+export const clearOfWords = (x, y, W, top) => y > top - 6 || Math.abs(x - W / 2) > Math.min(400, W * 0.62);
+/** Three hills behind the meadow, each a list of [x, y] from left to right: the same hills on every day and over any forest (they read
+ *  the screen alone), low on the right, where the moon rises. Far, middle, near. */
+export function hills(W, horizon, span) {
+    const bump = (u, at, w) => Math.exp(-(((u - at) / w) ** 2));
+    const H = [(u) => 0.1 + 0.17 * bump(u, 0.17, 0.15) + 0.14 * bump(u, 0.5, 0.13) + 0.05 * bump(u, 0.93, 0.2), (u) => 0.05 + 0.1 * bump(u, 0.34, 0.14) + 0.07 * bump(u, 0.01, 0.12) + 0.05 * bump(u, 0.8, 0.16), (u) => 0.012 + 0.05 * bump(u, 0.66, 0.2) + 0.05 * bump(u, 0.12, 0.2)];
+    const n = 48;
+    return H.map((f) => Array.from({ length: n + 1 }, (_, i) => [(i / n) * W, horizon - span * f(i / n)]));
+}
 /** A B-Emblem light centered at (x, y), w px across. */
 const emblemAt = (x, y, w, attrs) => { const k = w / EMBLEM_SIZE; return `<path ${attrs} d="${EMBLEM}" transform="translate(${f1(x - EMBLEM_CENTER[0] * k)} ${f1(y - EMBLEM_CENTER[1] * k)}) scale(${k.toFixed(4)})"/>`; };
 
@@ -108,9 +127,10 @@ export function scene(file, m, W, o = {}) {
     const id = (s) => `foh-${s}`;
 
     // ── the sky ──
-    const sky = night ? ["#0b1030", "#1c2350", "#2d2f5e"] : dawn ? ["#7fa8e0", "#f3c9a4", "#ffd9a8"] : dusk ? ["#5e7fc4", "#e8a98c", "#f6c48e"] : ["#5d9be0", "#9cc8f0", "#d8ecfb"];
+    const look = LOOK[phaseOf(m.hour)], sky = look.sky;
     out.push(`<defs><linearGradient id="${id("sky")}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".7" stop-color="${sky[1]}"/><stop offset="1" stop-color="${sky[2]}"/></linearGradient>`
-        + `<linearGradient id="${id("ground")}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${night ? "#1d3a2c" : "#7cb46b"}"/><stop offset="1" stop-color="${night ? "#10241b" : "#4f8a4a"}"/></linearGradient>`
+        + `<linearGradient id="${id("ground")}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${look.meadow[0]}"/><stop offset="1" stop-color="${look.meadow[1]}"/></linearGradient>`
+        + `<linearGradient id="${id("mist")}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[2]}" stop-opacity="0"/><stop offset="1" stop-color="${sky[2]}" stop-opacity="${night ? 0.3 : 0.6}"/></linearGradient>`
         + `<radialGradient id="${id("glow")}"><stop offset="0" stop-color="#fff6d8" stop-opacity=".9"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient>`
         + `<radialGradient id="${id("lamp")}"><stop offset="0" stop-color="#ffd27a" stop-opacity=".85"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>`);
     out.push(`<rect data-kind="sky" width="${W}" height="${horizon + 40}" fill="url(#${id("sky")})"/>`); // the ground covers below; the sky never knows the forest's size
@@ -119,24 +139,30 @@ export function scene(file, m, W, o = {}) {
         // Stars: the date's own, never data.
         const n = Math.round(W / 9);
         const s = [];
-        for (let i = 0; i < n; i++) s.push(`<circle class="tw${i % 3}" cx="${f1(r() * W)}" cy="${f1(r() * horizon * 0.92)}" r="${f1(0.6 + r() * 1.1)}" fill="#fff" opacity="${f1(0.45 + r() * 0.5)}"/>`);
+        for (let i = 0; i < n; i++) {
+            const x = r() * W, y = r() * horizon * 0.92, sr = 0.6 + r() * 1.1, so = 0.45 + r() * 0.5;
+            if (clearOfWords(x, y, W, L.top)) s.push(`<circle class="tw${i % 3}" cx="${f1(x)}" cy="${f1(y)}" r="${f1(sr)}" fill="#fff" opacity="${f1(so)}"/>`);
+        }
         out.push(`<g data-kind="star">${s.join("")}</g>`);
     } else {
         // The sun, awakening: on its arc by the viewer's hour, rising in the morning.
         const t = (m.hour - 6) / 12, sx = W * (0.08 + 0.84 * t), sy = L.top + span * (0.95 - 0.78 * Math.sin(Math.PI * t)), sr = Math.min(34, W * 0.045, span * 0.14);
-        out.push(`<g data-kind="sun"><circle cx="${f1(sx)}" cy="${f1(sy)}" r="${f1(sr * 3.2)}" fill="url(#${id("glow")})"/><circle cx="${f1(sx)}" cy="${f1(sy)}" r="${f1(sr)}" fill="${dawn || dusk ? "#ffc46b" : "#ffe28a"}"/>`
+        out.push(`<g data-kind="sun"><circle cx="${f1(sx)}" cy="${f1(sy)}" r="${f1(sr * 3.2)}" fill="url(#${id("glow")})"/><circle cx="${f1(sx)}" cy="${f1(sy)}" r="${f1(sr)}" fill="${look.sun}"/>`
             + (dawn ? Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return `<line x1="${f1(sx + Math.cos(a) * sr * 1.35)}" y1="${f1(sy + Math.sin(a) * sr * 1.35)}" x2="${f1(sx + Math.cos(a) * sr * 1.85)}" y2="${f1(sy + Math.sin(a) * sr * 1.85)}" stroke="#ffc46b" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>`; }).join("") : "")
             + `</g>`);
     }
+    // the hills, the same on every day and over any forest, a little mist at their feet
+    hills(W, horizon + 6, span).forEach((pts, i) => out.push(`<path data-kind="sky" d="M-2 ${horizon + 40} L${pts.map(([x, y]) => `${f1(x)} ${f1(y)}`).join(" ")} L${W + 2} ${horizon + 40} Z" fill="${look.hills[i]}"/>`));
+    out.push(`<rect data-kind="sky" y="${f1(horizon - span * 0.2)}" width="${W}" height="${f1(span * 0.2 + 14)}" fill="url(#${id("mist")})"/>`);
     if (grey) out.push(`<rect width="${W}" height="${horizon + 24}" fill="#4a5568" opacity="${grey}"/>`);
 
     // Clouds: a few by the date, more and greyer on a wet day; they drift, and rain falls evenly from the whole sky.
     const clouds = m.jan7 ? 7 : m.drizzle ? 5 : 3;
     const cs = [];
     for (let i = 0; i < clouds; i++) {
-        const cx = r() * W, cy = L.top + span * (0.12 + r() * 0.45), k = 0.7 + r() * 0.7;
-        const tone = night ? (grey ? "#3b4160" : "#4a5078") : grey ? (m.jan7 ? "#8a93a3" : "#c7ced8") : "#ffffff";
-        cs.push(`<g class="drift d${i % 3}" data-kind="cloud" opacity="${night ? 0.75 : 0.92}">${cloud(cx, cy, 44 * k * Math.max(0.8, W / 900), tone)}</g>`);
+        const cx = r() * W, at = r(), k = 0.7 + r() * 0.7, size = 44 * k * Math.max(0.8, W / 900), cy = L.top + Math.max(size + 4, span * (0.2 + at * 0.4)); // never over the words
+        const tone = night ? (grey ? "#3b4160" : "#5d6aa8") : grey ? (m.jan7 ? "#a3aebd" : "#d3dbe4") : "#ffffff";
+        cs.push(`<g class="drift d${i % 3}" data-kind="cloud" opacity="${night ? 0.75 : 0.92}">${cloud(cx, cy, size, tone)}</g>`);
     }
     out.push(`<g>${cs.join("")}</g>`);
     const moonR = Math.min(W < 600 ? 30 : 50, span * 0.2), mo = { cx: moonX(W, moonR), cy: L.top + span * 0.44, R: moonR };
@@ -146,7 +172,7 @@ export function scene(file, m, W, o = {}) {
     out.push(`<path d="M0 ${horizon + 14} Q ${W * 0.25} ${horizon - 6} ${W * 0.5} ${horizon + 6} T ${W} ${horizon + 2} V ${H} H 0 Z" data-kind="clearing" fill="url(#${id("ground")})"/>`);
 
     // ── the Tree of Humanity (founder 2026-11-30): in the middle, behind the families' rows; no family, the same over any forest ──
-    const hs = humanityScale(file ? file.families : 0), hBase = L.forestTop + Math.min(L.rowH, 90) * 0.55, hW = humanityWidth(W, hBase, hs, mo, m.christmas);
+    const hs = humanityScale(file ? file.families : 0), hBase = L.forestTop + Math.min(L.rowH, 90) * 0.55, hW = Math.max(0, Math.min(humanityWidth(W, hBase, hs, mo, m.christmas), (hBase - L.top - (m.christmas ? 34 : 8)) / 0.97)); // and its crown never reaches the words
     out.push(humanityTree(W / 2, hBase, hW, night, m.christmas, Math.min(40, 7 + Math.round(7 * Math.log2(1 + (file ? file.families : 0) / 10)))));
     if (night && m.christmas) out.push(elfFlat(W / 2, hBase - hW * 0.95 * 1.02 + 1, Math.max(9, hW * 0.07))); // on its highest point, Christmas nights (the crown leaves it room all season, so the tree never changes size at dusk)
 
@@ -187,6 +213,13 @@ export function scene(file, m, W, o = {}) {
     out.push(`<g data-kind="undergrowth">${ug.join("")}</g>`);
 
     // ── the B-Bots™: they tend the ground (a broom by day, a lantern by night), never a tree ──
+    {
+        const y = L.bots + 4, wave = (d) => `${f1(y + d)} C${f1(W * 0.25)} ${f1(y + d - 9)} ${f1(W * 0.3)} ${f1(y + d + 6)} ${f1(W * 0.5)} ${f1(y + d)} S${f1(W * 0.8)} ${f1(y + d - 7)} ${W + 12} ${f1(y + d + 2)}`;
+        out.push(`<path data-kind="clearing" d="M-12 ${wave(0)}" fill="none" stroke="${look.path}" stroke-width="15" opacity="${night ? 0.45 : 0.85}"/>`);
+        const rf = rng("flowers"), n = Math.round(W / 9), hues = ["#fff6e6", "#ffd05e", "#f58fae", "#c9a7f0", "#ff9a6b"], fl = [];
+        for (let i = 0; i < n; i++) fl.push(`<circle cx="${f1((i + rf()) * (W / n))}" cy="${f1(y + (i % 2 ? 15 + rf() * 16 : -15 - rf() * 10))}" r="${f1(1.4 + rf() * 1.2)}" fill="${hues[i % 5]}"/>`);
+        out.push(`<g data-kind="clearing" opacity="${night ? 0.5 : 1}">${fl.join("")}</g>`);
+    }
     const bots = W < 600 ? 3 : 5, bg = [];
     for (let i = 0; i < bots; i++) bg.push(`<g class="walk w${i % 3}" data-kind="bot">${bot((i + 0.5) * (W / bots), L.bots, night)}</g>`);
 
@@ -223,9 +256,11 @@ function humanityWidth(W, base, hs, mo, elf) {
 
 /** The Tree of Humanity: a broad, many-crowned tree that stands for all the families together. Its size never reads the data. */
 function humanityTree(cx, base, w, night, lights, nLights = 7) {
-    const h = w * 0.95, trunk = night ? "#4a3626" : "#7a5638", c1 = night ? "#2f5a3c" : "#4f8f4a", c2 = night ? "#3a6b47" : "#64a85a", c3 = night ? "#447a52" : "#7cbd6a";
+    const h = w * 0.95, trunk = night ? "#6b5243" : "#8a5f42", c1 = night ? "#33614c" : "#6d9e42", c2 = night ? "#42755a" : "#86b44d", c3 = night ? "#548a68" : "#a5cc5f";
     const blobs = [[0, 0.62, 0.5, 0.3, c1], [-0.3, 0.55, 0.3, 0.22, c1], [0.32, 0.56, 0.3, 0.22, c1], [-0.16, 0.74, 0.3, 0.2, c2], [0.18, 0.76, 0.28, 0.2, c2], [0, 0.86, 0.26, 0.16, c3]];
-    let g = `<path d="M${f1(cx - w * 0.07)} ${f1(base)} C ${f1(cx - w * 0.05)} ${f1(base - h * 0.3)}, ${f1(cx - w * 0.03)} ${f1(base - h * 0.45)}, ${f1(cx)} ${f1(base - h * 0.55)} C ${f1(cx + w * 0.03)} ${f1(base - h * 0.45)}, ${f1(cx + w * 0.05)} ${f1(base - h * 0.3)}, ${f1(cx + w * 0.07)} ${f1(base)} Z" fill="${trunk}"/>`;
+    let g = `<path d="M${f1(cx - w * 0.07)} ${f1(base)} C ${f1(cx - w * 0.05)} ${f1(base - h * 0.3)}, ${f1(cx - w * 0.03)} ${f1(base - h * 0.45)}, ${f1(cx)} ${f1(base - h * 0.55)} C ${f1(cx + w * 0.03)} ${f1(base - h * 0.45)}, ${f1(cx + w * 0.05)} ${f1(base - h * 0.3)}, ${f1(cx + w * 0.07)} ${f1(base)} Z" fill="${trunk}"/>`
+        + `<path d="M${f1(cx)} ${f1(base - h * 0.28)} L${f1(cx - w * 0.2)} ${f1(base - h * 0.55)} M${f1(cx)} ${f1(base - h * 0.24)} L${f1(cx + w * 0.22)} ${f1(base - h * 0.55)}" stroke="${trunk}" stroke-width="${f1(w * 0.045)}" stroke-linecap="round" fill="none"/>`;
+    g = shade(cx, base, w * 0.5, night) + g;
     for (const [dx, dy, rx, ry, c] of blobs) g += `<ellipse cx="${f1(cx + dx * w)}" cy="${f1(base - dy * h)}" rx="${f1(rx * w)}" ry="${f1(ry * h)}" fill="${c}"/>`;
     // its lights: more as more families join, on its crowns (each blob's ellipse), B-Emblems like every light
     if (lights) for (let k = 0; k < nLights; k++) {
@@ -235,6 +270,8 @@ function humanityTree(cx, base, w, night, lights, nLights = 7) {
     return `<g class="humanity" data-kind="humanity">${g}</g>`;
 }
 
+/** A soft shade on the ground under a tree. */
+const shade = (cx, base, r, night) => `<path d="M${f1(cx - r)} ${f1(base)} a${f1(r)} ${f1(r * 0.2)} 0 1 0 ${f1(r * 2)} 0 a${f1(r)} ${f1(r * 0.2)} 0 1 0 ${f1(-r * 2)} 0 Z" fill="${night ? "#06191c" : "#1d5a3c"}" opacity="${night ? 0.4 : 0.22}"/>`;
 /** A cloud: overlapping circles on a flat base. */
 function cloud(cx, cy, s, fill) {
     return `<g fill="${fill}"><ellipse cx="${f1(cx)}" cy="${f1(cy + s * 0.25)}" rx="${f1(s * 1.6)}" ry="${f1(s * 0.42)}"/><circle cx="${f1(cx - s * 0.6)}" cy="${f1(cy)}" r="${f1(s * 0.55)}"/><circle cx="${f1(cx + s * 0.1)}" cy="${f1(cy - s * 0.25)}" r="${f1(s * 0.75)}"/><circle cx="${f1(cx + s * 0.8)}" cy="${f1(cy + s * 0.05)}" r="${f1(s * 0.5)}"/></g>`;
@@ -242,10 +279,10 @@ function cloud(cx, cy, s, fill) {
 
 /** One family's tree in its room: width from the size band, one layer of crown per generation (a coarse band: a round crown). */
 function tree(cx, base, room, t, rt, night, lights, still, i) {
-    const w = room * SIZES[t.size], layers = GENS[t.gen], hue = 108 + Math.round(rt() * 34), lit = night ? 0.62 : 1;
-    const leaf = (k) => `hsl(${hue} ${Math.round(42 + k * 6)}% ${Math.round((30 + k * 7) * lit)}%)`;
+    const w = room * SIZES[t.size], layers = GENS[t.gen], hue = 104 + Math.round(rt() * 48), lit = night ? 0.78 : 1.12;
+    const leaf = (k) => `hsl(${hue} ${Math.round(40 + k * 2)}% ${Math.round((34 + k * 6) * lit)}%)`;
     const th = w * 0.36, trunkH = th * 0.9, trunkW = Math.max(3, w * 0.1);
-    const g = [`<rect x="${f1(cx - trunkW / 2)}" y="${f1(base - trunkH)}" width="${f1(trunkW)}" height="${f1(trunkH)}" rx="${f1(trunkW / 3)}" fill="${night ? "#3d2d22" : "#6b4a33"}"/>`];
+    const g = [shade(cx, base, w * 0.5, night) + `<rect x="${f1(cx - trunkW / 2)}" y="${f1(base - trunkH)}" width="${f1(trunkW)}" height="${f1(trunkH)}" rx="${f1(trunkW / 3)}" fill="${night ? "#6b5243" : "#8a5f42"}"/>`];
     const spots = [];
     if (layers) {
         for (let k = 0; k < layers; k++) {
@@ -268,7 +305,7 @@ function tree(cx, base, room, t, rt, night, lights, still, i) {
 }
 
 function bush(x, y, s, night, v) {
-    const c = night ? (v > 0.5 ? "#24503a" : "#1d4430") : v > 0.5 ? "#5fa557" : "#4e9449";
+    const c = night ? (v > 0.5 ? "#3a7a60" : "#316a54") : v > 0.5 ? "#79bf62" : "#5fae5a";
     return `<g fill="${c}"><circle cx="${f1(x - s * 0.5)}" cy="${f1(y)}" r="${f1(s * 0.6)}"/><circle cx="${f1(x + s * 0.4)}" cy="${f1(y + 1)}" r="${f1(s * 0.55)}"/><circle cx="${f1(x)}" cy="${f1(y - s * 0.35)}" r="${f1(s * 0.65)}"/></g>`;
 }
 

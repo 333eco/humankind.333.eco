@@ -24,7 +24,7 @@
 //  · the tree elf (same day: "B-Elf to appear at the topmost point of the tree of humanity, a tree elf watching over the entire forest"):
 //    in the Christmas season one B-Elf™ stands on the Tree of Humanity's highest point (`world.treeElf`), which is no family; at night only
 //    (same day: "make the B-Elf beam down from the moon at dusk and beam up to the moon at dawn": Tonsay's mirror, down at dusk, up at dawn).
-import { moment, humanityScale, moonX } from "./scene.js";
+import { moment, humanityScale, moonX, hills, clearOfWords } from "./scene.js";
 
 export { moment };
 /** Crown radius by size band (coarse bands between their two). */
@@ -40,8 +40,14 @@ export const LIGHT_R = 0.24;
 export const LIGHTS_PER_TREE = 12;
 /** The Tree of Humanity at scale 1: its trunk and its crowns ([x, y, z, radius] of each round crown, drawn as an icosahedron). */
 export const HUMANITY_TRUNK = { r0: 0.4, r1: 0.66, h: 4.4 };
-export const HUMANITY_CROWNS = [[0, 6.75, 0, 2.6], [-1.7, 5.75, 0.6, 1.7], [1.6, 5.875, -0.5, 1.8], [0.4, 5.625, 1.7, 1.6], [-0.5, 6.0, -1.7, 1.6], [-0.6, 8.75, 0.3, 1.9], [0.8, 9.25, -0.4, 1.6], [0.1, 11.0, 0.1, 1.3]];
-/** How big the Tree of Humanity is: from the published count of families alone, log-scaled, no top (one formula, in scene.js). */
+export const HUMANITY_CROWNS = [[0, 7.5, 0, 2.7], [-2.5, 6.5, 0.7, 2.0], [2.5, 6.6, -0.6, 2.05], [0.7, 6.3, 2.5, 1.95], [-0.8, 6.5, -2.5, 1.95], [-1.9, 7.7, -1.4, 1.7], [1.9, 7.8, 1.5, 1.7], [-1.2, 8.9, 1.0, 1.75], [1.2, 9.1, -0.9, 1.7], [0, 10.1, 0.1, 1.6]];
+/** What makes the meadow a place, by the date alone and always the same number: wild flowers beyond the path and fireflies by night, each
+ *  [angle, how far, tone], and the lamps beside the path. ⭐ meadow() is never given the file; world() only stands them around the clearing. */
+export const LAMPS = 14, FLOWERS = 420, FIREFLIES = 46;
+export function meadow(m) {
+    const r = rng(`meadow|${m.key.slice(0, 7)}`), pick = (n) => Array.from({ length: n }, () => [r() * Math.PI * 2, r(), r()]);
+    return { flowers: pick(FLOWERS), fireflies: pick(FIREFLIES), lamps: Array.from({ length: LAMPS }, (_, i) => ((i + 0.5) / LAMPS) * Math.PI * 2) };
+}/** How big the Tree of Humanity is: from the published count of families alone, log-scaled, no top (one formula, in scene.js). */
 export { humanityScale };
 export const humanityLights = (families) => Math.min(200, LIGHTS_PER_TREE + Math.round(12 * Math.log2(1 + Math.max(0, families) / 10)));
 /** A light's radius-on-surface for the octagonal cones the renderer draws (8 sides: a facet's middle is cos(π/8) of its corner). */
@@ -138,7 +144,7 @@ export function world(file, m) {
     const tonsay = s.night ? null : { spots: tonsaySpots(trees.length + reserved, hReach) };
     const top = hCrowns.reduce((a, c) => (c[1] + c[3] > a[1] + a[3] ? c : a));
     const treeElf = s.elves ? { x: top[0], y: top[1] + top[3], z: top[2] } : null; // Christmas nights: down at dusk, up at dawn
-    return { clearing, path, trees: T, humanity, bushes, bots, sky: s, christmas: m.christmas, tonsay, treeElf };
+    return { clearing, path, trees: T, humanity, bushes, bots, sky: s, christmas: m.christmas, tonsay, treeElf, meadow: meadow(m) };
 }
 
 /** Tonsay's spots inside the forest: the midpoint of every two neighboring cells (a tree's or the Tree of Humanity's reserved ones),
@@ -183,13 +189,13 @@ export function backdrop(m, W, H, top, bottom) {
     const sun = s.sun ? { x: W * (0.08 + 0.84 * t), y: top + span * (0.92 - 0.72 * Math.sin(Math.PI * t)), r: Math.min(34, W * 0.045, span * 0.14) } : null;
     const moonR = Math.min(W < 600 ? 30 : 46, span * 0.2);
     const moon = s.moon ? { x: moonX(W, moonR), y: top + span * 0.5, r: moonR } : null; // the flat drawing's x (scene.js moonX), so the 3D view never moves it
-    const stars = s.night ? Array.from({ length: Math.round(W / 6) }, () => [r() * W, r() * horizon, 0.6 + r() * 1.2]) : [];
-    const clouds = s.clouds.map(() => ({ x: r() * W, y: top + span * (0.12 + r() * 0.5), k: (0.7 + r() * 0.7) * Math.max(0.8, W / 900) }));
+    const stars = s.night ? Array.from({ length: Math.round(W / 6) }, () => [r() * W, r() * horizon, 0.6 + r() * 1.2]).filter(([x, y]) => clearOfWords(x, y, W, top)) : [];
+    const clouds = s.clouds.map(() => ({ x: r() * W, y: top + span * (0.3 + r() * 0.4), k: (0.7 + r() * 0.7) * Math.max(0.8, W / 900) }));
     let rain = null;
     if (m.jan7 || m.drizzle) {
         const gap = m.jan7 ? 20 : 42, rr = rng(`rain|${m.key}`), drops = [];
         for (let y = 0; y < H; y += gap) for (let x = (y / gap) % 2 ? gap / 2 : 0; x < W; x += gap) drops.push([x + (rr() - 0.5) * gap * 0.6, y + (rr() - 0.5) * gap * 0.6]);
         rain = { heavy: m.jan7, drops, len: m.jan7 ? 15 : 9 };
     }
-    return { horizon, sun, moon, elves: s.elves, stars, clouds, rain, phase: s.phase, grey: s.grey, night: s.night };
+    return { horizon, hills: hills(W, horizon, span), sun, moon, elves: s.elves, stars, clouds, rain, phase: s.phase, grey: s.grey, night: s.night };
 }

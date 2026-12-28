@@ -1,7 +1,7 @@
 // humankind.333.eco: fetch the day's file, check it may be drawn, draw the scene for this screen and this viewer's moment.
 // ⛔ Nothing is stored: no earlier day's file is kept by the page (a diff of two days would follow a family); the timeline reads the
 // days the server publishes, each its own file, freshly shuffled. The page writes only the language (lang.js) and the theme (theme.js).
-import { scene, usable, moment, facts } from "./scene.js";
+import { scene, usable, moment, facts, phaseOf } from "./scene.js";
 
 /** Until launch the page reads its own sample and imagined history; at launch, login.333.eco's daily files (login SPEC §11.7). */
 const DATA_URL = "/forest.sample.json", HISTORY_URL = "/forest.history.sample.json", REAL_URL = "https://login.333.eco/forest.json";
@@ -31,8 +31,13 @@ function now() {
 }
 const mkey = (m) => `${m.key}|${Math.floor(m.hour * 4)}|${m.drizzle}|${m.jan7}|${m.christmas}`;
 
+const ROOM = 220;
 /** The two bands the words keep, in px: the top band (absent in full screen) and the bottom card with its controls. */
-const bands = () => ({ t: top.offsetParent ? Math.ceil(top.offsetHeight) + 10 : 0, b: Math.ceil(bot.offsetHeight) + 6 });
+const bands = () => {
+    const t = top.offsetParent ? Math.ceil(top.offsetHeight) + 10 : 0, b = Math.ceil(bot.offsetHeight) + 6, said = $("what").offsetParent ? $("what").offsetHeight + 17 : 0;
+    // The forest always keeps ROOM px. On a phone too short for that, an open explanation lies over the forest's foot for as long as it is open …
+    return { t, b: Math.max(b - said, Math.min(b, (first.clientHeight || innerHeight) - t - ROOM)), least: t + b - said + ROOM };
+};
 /** Fit the 3D view to the box as it is now (its size can change without the flat drawing's key changing). */
 const refit = () => { if (three) { const { t, b } = bands(); three.api.resize(t, b); } };
 
@@ -40,18 +45,20 @@ const refit = () => { if (three) { const { t, b } = bands(); three.api.resize(t,
 function draw(force) {
     const W = Math.max(320, Math.round(box.clientWidth || innerWidth)), m = now();
     first.style.minHeight = "";
-    const H = Math.round(first.clientHeight || innerHeight);
-    const { t, b } = bands();
+    const least = bands().least, short = !first.classList.contains("is-full") && first.clientHeight < least ? `${least}px` : ""; // … and the first screen itself is taller than the phone
+    first.style.minHeight = short;
+    const H = Math.round(first.clientHeight || innerHeight), { t, b } = bands();
     const key = `${W}|${H}|${t}|${b}|${mkey(m)}|${still.matches}|${file ? `${file.day}|${file.trees.length}` : ""}`;
     paintControls(m);
-    if (!force && key === drawnFor) { first.style.minHeight = !is3d() && box.dataset.h ? `${box.dataset.h}px` : ""; return; }
+    first.dataset.phase = phaseOf(m.hour); // the title stands on the sky, so its ink follows the sky (the clock), never the device's theme
+    if (!force && key === drawnFor) { if (!is3d() && box.dataset.h) first.style.minHeight = `${box.dataset.h}px`; return; }
     drawnFor = key;
     flat.innerHTML = scene(file, m, W, { still: still.matches, H, top: t, bottom: b });
     // If the trees need more room than the screen, the flat scene is taller: the first screen grows with it (no tree is ever hidden).
     // The 3D camera fits the whole forest between the bands instead, so in 3D the first screen is the screen.
     const h = Number(flat.querySelector("svg")?.getAttribute("height")) || H;
     box.dataset.h = h > H ? String(h) : "";
-    first.style.minHeight = !is3d() && h > H ? `${h}px` : "";
+    first.style.minHeight = !is3d() && h > H ? `${h}px` : short;
     sync3d(m, t, b);
 }
 
@@ -73,7 +80,7 @@ async function sync3d(m, t, b) {
     try {
         threeMod ||= import("./dist/forest3d.js");
         const mod = await threeMod;
-        const api = mod.mount(box, file, m, { top: t, bottom: b }, () => { box.classList.add("three"); $("zoom").hidden = false; first.style.minHeight = ""; requestAnimationFrame(refit); }, show);
+        const api = mod.mount(box, file, m, { top: t, bottom: b }, () => { box.classList.add("three"); $("zoom").hidden = false; draw(true); requestAnimationFrame(refit); }, show);
         if (api) { three = { key: k, api }; drawnFor = ""; draw(false); }
     } catch { /* the flat drawing stays */ }
     building = false;
