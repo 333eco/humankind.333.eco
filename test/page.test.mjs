@@ -40,3 +40,20 @@ test("About this forest glides, and only when motion is welcome (founder 2026-12
     assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{ html \{ scroll-behavior: smooth; \} \}/);
     assert.doesNotMatch(css.replace(/@media \(prefers-reduced-motion: no-preference\) \{[^}]*\}[^}]*\}/, ""), /scroll-behavior: smooth/, "never smooth outside that query");
 });
+
+test("the title's ink follows the sky's hour, never the device's theme (sabotage: color: var(--ink) on the band → caught)", () => {
+    const css = readFileSync(new URL("../forest.css", import.meta.url), "utf8"), js = readFileSync(new URL("../page.js", import.meta.url), "utf8");
+    const band = css.match(/\.first-top \{([^}]*)\}/)[1];
+    assert.match(band, /color: #[0-9a-f]{6}/); assert.match(band, /pointer-events: none/);
+    assert.match(css, /\.forest-first\[data-phase=night\] \.first-top \{ color: #fff; \}/);
+    assert.match(css, /\.first-top header \{[^}]*color: var\(--ink\)/, "the bar keeps the theme's ink");
+    assert.match(js, /first\.dataset\.phase = phaseOf\(m\.hour\)/);
+});
+
+test("the six cards hold a drawing each, with no text and no number in it, and every file the page asks for is published (sabotage: fonts left out of pages.yml → caught)", () => {
+    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8"), yml = readFileSync(new URL("../.github/workflows/pages.yml", import.meta.url), "utf8");
+    const cards = [...html.matchAll(/<section class="room"><!--(\w+)-->(.*?)<!--\/\1-->/gs)];
+    assert.deepEqual(cards.map((c) => c[1]), ["family", "undergrowth", "humanity", "sky", "tonsay", "bot"]);
+    for (const [, k, svg] of cards) { assert.match(svg, /^<svg viewBox="0 0 380 230" aria-hidden="true">/, k); assert.doesNotMatch(svg, /<text|<title/, k); }
+    assert.match(yml, /cp -r terms privacy fonts _site\//);
+});

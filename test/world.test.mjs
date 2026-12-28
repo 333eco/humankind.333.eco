@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { world, sky, cells, backdrop, crownShape, humanityScale, tonsaySpots, tonsaySpot, CROWN, CELL, LIGHT_R, LIGHTS_PER_TREE } from "../world.js";
+import { world, meadow, LAMPS, FLOWERS, FIREFLIES, sky, cells, backdrop, crownShape, humanityScale, tonsaySpots, tonsaySpot, CROWN, CELL, LIGHT_R, LIGHTS_PER_TREE } from "../world.js";
 
 const SAMPLE = JSON.parse(readFileSync(new URL("../forest.sample.json", import.meta.url), "utf8"));
 const NOON = { key: "2026-11-29", hour: 12, jan7: false, christmas: false, drizzle: false };
@@ -166,4 +166,16 @@ test("the tree elf: on Christmas nights one B-Elf on the Tree of Humanity's high
     assert.equal(world(SAMPLE, { ...NOON, christmas: true }).treeElf, null, "by day it is back on the moon");
     assert.equal(world(SAMPLE, { ...NOON, hour: 22 }).treeElf, null, "not outside the season");
     assert.ok(world(null, { ...NOON, hour: 22, christmas: true }).treeElf, "with or without families");
+});
+
+test("the meadow (flowers, lamps, fireflies) and the hills are the same over any forest and over none: always the same number, never one per family (sabotage: a lamp per tree → caught)", () => {
+    const big = file(Array.from({ length: 61 }, () => T("1000+", "5+")), { undergrowth: 990, families: 5000 });
+    for (const m of [NOON, { ...NOON, hour: 21 }, { ...NOON, key: "2027-01-07", jan7: true, christmas: true }]) {
+        for (const f of [SAMPLE, big, file([]), null]) assert.deepEqual(world(f, m).meadow, meadow(m));
+        const w = meadow(m); assert.deepEqual([w.lamps.length, w.flowers.length, w.fireflies.length], [LAMPS, FLOWERS, FIREFLIES]);
+    }
+    assert.equal(meadow.length, 1, "meadow() is never given the file");
+    const at = (key) => backdrop({ ...NOON, key }, 1280, 800, 170, 120).hills;
+    assert.deepEqual(at("2026-11-29"), at("2027-01-07"), "the hills read the screen alone");
+    assert.equal(at("2026-11-29").length, 3);
 });

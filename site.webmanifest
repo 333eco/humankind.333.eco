@@ -1,10 +1,11 @@
 {
+  "id": "/",
   "name": "Forest of Humankind",
   "short_name": "humankind.333.eco",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b1030",
-  "theme_color": "#0b1030",
+  "background_color": "#9ddcec",
+  "theme_color": "#9ddcec",
   "icons": [
     {
       "src": "/icon-192.png",

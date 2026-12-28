@@ -28,7 +28,7 @@ test("the workflow runs the check BEFORE anything is uploaded", () => {
 });
 
 // hb.css and theme.js are login.333.eco's, byte-identical (/build Default 20). Pinned here; compared with the sibling when it is there.
-const PINS = { "hb.css": "3c0600989505e1614156dbe2c946ecd74be1746a0563cf7706fc9d41e8bfbf39", "theme.js": "b670fc65fee7cba52c01e0f4387e68e0985d68eba69d44ec25a449ef1e5749fe" };
+const PINS = { "hb.css": "e9b8b518bc147f720a124ca4f64fb7fa3265c874d838a65e330cf3bd64f4f5ce", "theme.js": "b670fc65fee7cba52c01e0f4387e68e0985d68eba69d44ec25a449ef1e5749fe" };
 test("the shared stylesheet and theme script are login's, byte for byte", () => {
     for (const [f, pin] of Object.entries(PINS)) {
         const ours = readFileSync(new URL(`../${f}`, import.meta.url));
