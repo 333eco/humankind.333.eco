@@ -46,6 +46,7 @@ test("the title's ink follows the sky's hour, never the device's theme (sabotage
     const band = css.match(/\.first-top \{([^}]*)\}/)[1];
     assert.match(band, /color: #[0-9a-f]{6}/); assert.match(band, /pointer-events: none/);
     assert.match(css, /\.forest-first\[data-phase=night\] \.first-top \{ color: #fff; \}/);
+    assert.match(css, /\.first-top header \{[^}]*color: var\(--ink\)/, "the bar keeps the theme's ink");
     assert.match(js, /first\.dataset\.phase = phaseOf\(m\.hour\)/);
 });
 

@@ -26,7 +26,7 @@ body { display: block; }
 /* The title stands on the open sky, so its ink is the sky's (page.js sets data-phase from the clock), never the theme's. The band lets a
    drag through to the forest; only its bar answers. */
 .first-top { position: absolute; inset: 0 0 auto; padding-bottom: 8px; text-align: center; color: #12303a; pointer-events: none; }
-.first-top header { pointer-events: auto; }
+.first-top header { pointer-events: auto; color: var(--ink); } /* the bar is the page's, so its ink is the theme's: night outside with a light theme once left the name white on white */
 .forest-first[data-phase=night] { background: #1c3a52; }
 .forest-first[data-phase=night] .first-top { color: #fff; }
 .first-top h1 { font-size: var(--fs-title); line-height: 1.15; margin: 18px 12px 4px; }
