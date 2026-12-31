@@ -15,7 +15,7 @@
 //        "every page" stays true of these pages too: the site's own script (`--script /analytics.js`), or Cloudflare Web Analytics with
 //        the site's token (`--beacon`, for a site that loads it inline). Neither adds a word to the text.
 //   --accent <light>,<dark>, such as 0369a1,7fb2d4 (no # needed: a shell or a workflow file reads one as a comment): the site's own link color on a light and on a dark page. --font <href>: Newsreader's 600 weight, served by
-//        the site, for its titles. --icon <href>: the site's own tab picture beside its name. All three are for --pages only.
+//        the site, for its titles. --icon <href>: the site's own tab picture, in the tab and beside its name. All three are for --pages only.
 //   add --check to either: compare with what is on disk instead of writing (exit 1 on drift: a hand edit or a stale render).
 // Every run also checks its own output the way legal.333.eco's release will: each piece of the markdown (a paragraph, a list item, a
 // table cell) must be found in the rendered page's text, and a planted one-word change must NOT be (the control). Exit 1 otherwise.
@@ -117,7 +117,7 @@ export function page({ host, doc, md, clauses, css, scripts = [], beacon = null,
         + (beacon ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${esc(beacon)}"}'></script>\n` : "");
     return `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n`
         + `<title>${esc(title)} · ${esc(host)}</title>\n<meta name="description" content="${esc(`${title} for ${host}. ${clauseOf(clauses, "draft-banner/en", host)}`)}">\n`
-        + `<link rel="canonical" href="https://${esc(host)}/${esc(doc)}/">\n${font ? `<link rel="preload" href="${esc(font)}" as="font" type="font/woff2" crossorigin>\n` : ""}${style}\n${counts}</head>\n<body>\n<main class="legal">\n`
+        + `<link rel="canonical" href="https://${esc(host)}/${esc(doc)}/">\n${font ? `<link rel="preload" href="${esc(font)}" as="font" type="font/woff2" crossorigin>\n` : ""}${icon ? `<link rel="icon" href="${esc(icon)}">\n` : ""}${style}\n${counts}</head>\n<body>\n<main class="legal">\n`
         + `<p class="crumb"><a href="/">${icon ? `<img src="${esc(icon)}" alt="" width="24" height="24">` : ""}${esc(host)}</a></p>\n${fragment({ host, doc, md, clauses })}</main>\n</body>\n</html>\n`;
 }
 
